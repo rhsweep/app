@@ -15,7 +15,7 @@ export function NetworkPanel({ ponsUsd }: { ponsUsd?: number }) {
     <div className="panel-box" style={{ display: "flex", flexDirection: "column", gap: 14, padding: "28px 18px" }}>
       <div style={{ textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>
         <span className="huge" style={{ color: "var(--lime)" }}>{total ? short(total) : "—"}</span>
-        <p style={{ maxWidth: 480 }}>{net ? `in unclaimed creator fees across ${new Set(net.sources.map((s) => s.name)).size} Robinhood Chain launchpads, sitting in escrows, fee contracts and locked LP positions right now.` : "in unclaimed creator fees in the Pons fee escrows. Adding the other launchpads…"}</p>
+        <p style={{ maxWidth: 480 }}>{net ? `in unclaimed creator fees across every Robinhood Chain launchpad, sitting in escrows, fee contracts and locked LP positions right now.` : "in unclaimed creator fees in the Pons fee escrows. Adding the other launchpads…"}</p>
       </div>
       {net && (
         <div className="netlist">

@@ -24,7 +24,7 @@ export function UnclaimedBoard() {
     <div className="unclaimed">
       <div className="uc-hero">
         <b>{money(net.usd)}</b>
-        <span>in creator fees waiting on {pads} Robinhood Chain launchpads, not yet collected</span>
+        <span>in creator fees waiting across every Robinhood Chain launchpad, not yet collected</span>
         <small>Updated {ago(net.at)} · read from the launchpads&apos; own contracts</small>
       </div>
 

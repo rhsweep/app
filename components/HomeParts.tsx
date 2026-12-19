@@ -67,7 +67,7 @@ export function LiveTotals({ ponsUsd }: { ponsUsd?: number }) {
               </div>
             ))}
           </div>
-          <p className="note" style={{ marginTop: 18, lineHeight: 1.6 }}>Waiting in escrows, fee contracts and locked LP positions across {new Set(net.sources.map((s) => s.slug)).size} launchpads.{net.inPositions.length ? ` Fees still inside locked LP positions on ${net.inPositions.join(", ")} are found per wallet when you scan.` : ""}</p>
+          <p className="note" style={{ marginTop: 18, lineHeight: 1.6 }}>Waiting in escrows, fee contracts and locked LP positions across every Robinhood Chain launchpad.{net.inPositions.length ? ` Fees still inside locked LP positions on ${net.inPositions.join(", ")} are found per wallet when you scan.` : ""}</p>
         </>
       )}
     </>

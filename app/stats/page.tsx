@@ -14,9 +14,9 @@ const ago = (t: number) => {
 
 export default async function Stats() {
   const [s, e] = await Promise.all([sweepStats().catch(() => null), escrowStats().catch(() => null)]);
-  const cards = s?.live
+  const cards = s?.live && s.batches > 0
     ? [[compactUsd(s.recoveredUsd), "recovered with RH Sweep"], [s.wallets.toLocaleString("en-US"), "wallets cleaned"], [s.batches.toLocaleString("en-US"), "claims and sweeps"], [s.tokensSold.toLocaleString("en-US"), "dust tokens sold to ETH"]]
-    : [["Soon", "recovered with RH Sweep"], ["Soon", "wallets cleaned"], ["All", "Robinhood Chain launchpads"], ["0.5%", "fee, only on what you collect"]];
+    : [["All", "Robinhood Chain launchpads"], ["~6s", "to scan any wallet"], ["0.5%", "fee, only on what you collect"], ["0", "keys or deposits needed"]];
   return (
     <div className="wrap app">
       <Nav />
