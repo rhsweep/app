@@ -1,9 +1,9 @@
 // Live approvals: ERC-20 allowances, NFT approve-all, and Permit2 allowances.
 // Found from the wallet's own Approval events, then confirmed against current onchain state.
 import { maxUint256, parseAbi, parseAbiItem, toEventSelector, type Address } from "viem";
-import { erc20, erc721, permit2 } from "../abis";
+import { erc20, erc721, permit2, ponsFactory } from "../abis";
 import { addrFromTopic, alchemy, contractNames, hasCode, logsAll, reads, topicAddr, walletTxs } from "../chain";
-import { ALCHEMY_LOGS, KNOWN_SPENDERS, UNI } from "../config";
+import { ALCHEMY_LOGS, KNOWN_SPENDERS, PONS, UNI } from "../config";
 import { metas } from "../tokens";
 import type { Ctx, Finding, ModuleResult } from "../types";
 
@@ -85,6 +85,13 @@ export async function approvals(ctx: Ctx): Promise<ModuleResult> {
   const unknown = live.filter((l) => !KNOWN_SPENDERS[l.spender] && isContract.get(l.spender) && l.type === "token");
   const own = await reads<Address>(unknown.map((l) => ({ address: l.spender, abi: tokenOf, functionName: "token" })));
   const launchOf = new Set(unknown.filter((l, i) => own[i] && own[i]!.toLowerCase() === l.token.toLowerCase()).map((l) => `${l.token}:${l.spender}`));
+  // A quote token (ETH-pair WETH, USDG…) approved to buy from a Pons curve: the spender is the curve its launch registered.
+  const curveCheck = unknown.map((l, i) => ({ l, t: own[i] })).filter((x) => x.t && !launchOf.has(`${x.l.token}:${x.l.spender}`));
+  const reg = await reads<any>(curveCheck.flatMap((x) => PONS.factories.map((f) => ({ address: f, abi: ponsFactory, functionName: "getLaunchedToken", args: [x.t!] }))));
+  curveCheck.forEach((x, i) => {
+    const hit = PONS.factories.some((_, j) => (reg[i * PONS.factories.length + j]?.curve as string | undefined)?.toLowerCase() === x.l.spender.toLowerCase());
+    if (hit) launchOf.add(`${x.l.token}:${x.l.spender}`);
+  });
   const counts = new Map<string, number>();
   for (const l of live) if (!KNOWN_SPENDERS[l.spender] && isContract.get(l.spender) && !launchOf.has(`${l.token}:${l.spender}`)) counts.set(l.spender, (counts.get(l.spender) ?? 0) + 1);
   const names = await contractNames([...counts].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([s]) => s as Address)).catch(() => new Map<string, string | null>());
@@ -93,7 +100,7 @@ export async function approvals(ctx: Ctx): Promise<ModuleResult> {
     const name = names.get(l.spender.toLowerCase()) ?? null;
     const launch = launchOf.has(`${l.token}:${l.spender}`);
     const family = !!name && FAMILIES.test(name); // verified code from a known DEX or launchpad
-    const known = KNOWN_SPENDERS[l.spender] ?? (launch ? "This token's launch contract" : family ? name! : undefined);
+    const known = KNOWN_SPENDERS[l.spender] ?? (launch ? "Launch contract (bonding curve)" : family ? name! : undefined);
     const risk = known ? "low" : !isContract.get(l.spender) ? "high" : l.unlimited ? "medium" : "low";
     const named = name && !known ? `${name} (verified, not a known platform)` : undefined;
     return { ...l, known, named, risk, symbol: m.get(l.token)?.symbol ?? null };
