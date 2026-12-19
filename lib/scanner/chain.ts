@@ -69,7 +69,15 @@ export async function reads<T = unknown>(calls: Call[], chunk = 400): Promise<(T
   const parts: Call[][] = [];
   for (let i = 0; i < calls.length; i += chunk) parts.push(calls.slice(i, i + chunk));
   const res = await pool(parts, MAX_INFLIGHT, (part) => withRetry(() => client.multicall({ contracts: part as any, allowFailure: true })));
-  return res.flat().map((r: any) => (r.status === "success" ? (r.result as T) : null));
+  const out = res.flat().map((r: any) => (r.status === "success" ? (r.result as T) : null));
+  // A big batch can run out of the node's eth_call gas cap part way, failing every call after that point.
+  // Read the failed ones again once, in small batches, so a busy node can't silently drop balances.
+  const miss = out.map((v, i) => (v == null ? i : -1)).filter((i) => i >= 0);
+  if (miss.length && chunk > 60 && miss.length <= 3000) {
+    const again = await reads<T>(miss.map((i) => calls[i]), 60).catch(() => null);
+    if (again) miss.forEach((i, k) => { if (again[k] != null) out[i] = again[k]; });
+  }
+  return out;
 }
 
 let headCache: { at: number; block: bigint } | null = null;
