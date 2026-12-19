@@ -1,0 +1,178 @@
+// Everything the wallet holds: tokens sorted into holding / dust / junk, WETH, and NFTs.
+// Tokens are found from every Transfer into the wallet, then current balances are read onchain.
+import { encodeAbiParameters, formatEther, keccak256, maxUint256, parseAbi, toHex, type Address } from "viem";
+import { erc20, ponsFactory } from "../abis";
+import { alchemy, alchemyNft, client, pool, reads, withRetry } from "../chain";
+import { DUST_USD, PONS, UNI, USDG, WETH, ZERO } from "../config";
+import { ethUsd } from "../prices";
+import { discover } from "./pons";
+import quoteTokens from "../data/pons-quote-tokens.json";
+import { amounts, metas, round } from "../tokens";
+import type { Amount, Ctx, Finding, ModuleResult } from "../types";
+
+const POSITION_NFTS = new Set([UNI.v3Npm.toLowerCase(), UNI.v4PositionManager.toLowerCase()]);
+const SPAM_TEXT = /(https?:|www\.|\.com|\.io|\.xyz|\.org|t\.me|claim|reward|airdrop|visit|voucher|\$\s?\d)/i;
+
+type Risk = { scam: boolean; reasons: string[] };
+
+// Token risk flags barely change: keep them per server instance for 6 hours and ask GoPlus only for the rest,
+// in batches of 20, a few batches at a time.
+const riskMemo = new Map<string, { at: number; r: Risk | null }>();
+async function goplus(tokens: string[]): Promise<Map<string, Risk>> {
+  const out = new Map<string, Risk>();
+  const want: string[] = [];
+  for (const t of tokens.map((x) => x.toLowerCase())) {
+    const m = riskMemo.get(t);
+    if (m && Date.now() - m.at < 6 * 3600_000) { if (m.r) out.set(t, m.r); } else want.push(t);
+  }
+  const parts: string[][] = [];
+  for (let i = 0; i < want.length; i += 20) parts.push(want.slice(i, i + 20));
+  await pool(parts, 4, async (part) => {
+    try {
+      const r = await fetch(`https://api.gopluslabs.io/api/v1/token_security/4663?contract_addresses=${part.join(",")}`, { signal: AbortSignal.timeout(12_000) });
+      const d: any = await r.json();
+      for (const [t, v] of Object.entries<any>(d.result || {})) {
+        const reasons = [
+          v.is_honeypot === "1" && "honeypot",
+          v.cannot_sell_all === "1" && "cannot sell",
+          v.is_airdrop_scam === "1" && "airdrop scam",
+          v.is_blacklisted === "1" && "blacklist",
+          Number(v.sell_tax || 0) > 0.5 && "sell tax over 50%",
+          v.fake_token === "1" && "fake token",
+        ].filter(Boolean) as string[];
+        out.set(t.toLowerCase(), { scam: reasons.length > 0, reasons });
+        riskMemo.set(t.toLowerCase(), { at: Date.now(), r: { scam: reasons.length > 0, reasons } });
+      }
+      for (const t of part) if (!riskMemo.has(t)) riskMemo.set(t, { at: Date.now(), r: null }); // GoPlus knows nothing about it
+    } catch { /* GoPlus optional */ }
+  });
+  if (riskMemo.size > 20000) riskMemo.clear();
+  return out;
+}
+
+async function ponsCurvePrices(w: Address, xs: Amount[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (!xs.length) return out;
+  const info = await reads<any>(xs.map((x) => ({ address: PONS.factories[0], abi: ponsFactory, functionName: "getLaunchedToken", args: [x.token] })));
+  const onCurve = xs.map((x, i) => ({ x, l: info[i] })).filter((y) => y.l?.exists && Number(y.l.phase) === 0);
+  const ethPx = await ethUsd();
+  await pool(onCurve, 3, async ({ x, l }) => {
+    try {
+      // The curve pulls tokens with transferFrom, so a plain eth_call reverts without an allowance.
+      // We override the allowance in the call's state only (read-only; nothing is approved onchain).
+      // Pons launch tokens use the OpenZeppelin ERC-20 layout: balances in slot 0, allowances in slot 1.
+      const balSlot = keccak256(encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [w, 0n]));
+      const stored = await withRetry(() => client.getStorageAt({ address: x.token, slot: balSlot }));
+      if (!stored || BigInt(stored) !== BigInt(x.raw)) return; // unknown layout: leave unpriced
+      const inner = keccak256(encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [w, 1n]));
+      const allowSlot = keccak256(encodeAbiParameters([{ type: "address" }, { type: "bytes32" }], [l.curve, inner]));
+      const sim = await withRetry(() => client.simulateContract({
+        address: l.curve, abi: curveSell, functionName: "sell", args: [BigInt(x.raw), 0n, w], account: w,
+        stateOverride: [{ address: x.token, stateDiff: [{ slot: allowSlot, value: toHex(maxUint256, { size: 32 }) }] }],
+      }));
+      const quote = (l.pairToken as string).toLowerCase();
+      if (quote === ZERO && ethPx) out.set(x.token, round(Number(formatEther(sim.result as bigint)) * ethPx));
+      else {
+        const [q] = await amounts([{ token: quote as Address, raw: sim.result as bigint }]);
+        if (q?.usd != null) out.set(x.token, q.usd);
+      }
+    } catch { /* curve closed or sell not possible now */ }
+  });
+  return out;
+}
+const curveSell = parseAbi(["function sell(uint256 amountIn, uint256 minOut, address to) returns (uint256)"]);
+
+/** Token contracts the wallet may hold. Full mode asks Alchemy; lite mode checks a known list. */
+async function candidates(ctx: Ctx): Promise<{ tokens: Address[]; complete: boolean }> {
+  if (ctx.mode === "full") {
+    const out: Address[] = [];
+    let pageKey: string | undefined;
+    for (let i = 0; i < 20; i++) {
+      const r: any = await alchemy("alchemy_getTokenBalances", [ctx.wallet, "erc20", ...(pageKey ? [{ pageKey }] : [])]);
+      for (const t of r.tokenBalances || []) if (BigInt(t.tokenBalance || "0x0") > 0n) out.push(t.contractAddress.toLowerCase());
+      pageKey = r.pageKey;
+      if (!pageKey) return { tokens: out, complete: true };
+    }
+    return { tokens: out, complete: false };
+  }
+  const { tokens: launches } = await discover(ctx.wallet);
+  return { tokens: [...new Set([WETH, USDG, ...quoteTokens.map((q) => q.address), ...launches].map((t) => t.toLowerCase()))] as Address[], complete: false };
+}
+
+export async function wallet(ctx: Ctx): Promise<ModuleResult> {
+  const w = ctx.wallet;
+  const findings: Finding[] = [];
+  const notes: string[] = [];
+
+  // ---- ERC-20 ----
+  const { tokens: list, complete } = await candidates(ctx);
+  const bal = await reads<bigint>(list.map((t) => ({ address: t, abi: erc20, functionName: "balanceOf", args: [w] })));
+  const held = list.map((t, i) => ({ token: t, raw: bal[i] ?? 0n })).filter((x) => x.raw > 0n);
+  const a = await amounts(held);
+  const meta = await metas(held.map((h) => h.token));
+  const risk = await goplus(a.map((x) => x.token));
+
+  // Pons tokens still on their bonding curve have no DEX price: price them by simulating a sell to the curve.
+  const curveOut = await ponsCurvePrices(w, a.filter((x) => x.usd == null && !risk.get(x.token)?.scam));
+  for (const x of a) { const c = curveOut.get(x.token); if (c != null) x.usd = c; }
+
+  const weth: Amount[] = [], dust: Amount[] = [], keep: Amount[] = [], junk: (Amount & { why: string })[] = [];
+  for (const x of a) {
+    const m = meta.get(x.token);
+    const r = risk.get(x.token);
+    const spam = SPAM_TEXT.test(`${m?.symbol} ${m?.name}`);
+    if (x.token === WETH.toLowerCase()) weth.push(x);
+    else if (r?.scam || spam) junk.push({ ...x, why: r?.scam ? r.reasons.join(", ") : "spam name" });
+    else if (x.usd == null) junk.push({ ...x, why: "no market price" });
+    else if (x.usd < DUST_USD) dust.push(x);
+    else keep.push(x);
+  }
+  if (weth.length) findings.push({
+    kind: "weth", title: "Wrapped ETH", amounts: weth, usd: weth[0].usd, status: "ready",
+    action: "Unwrap WETH to ETH",
+  });
+  if (dust.length) findings.push({
+    kind: "dust", title: `${dust.length} small token balance${dust.length > 1 ? "s" : ""}`, amounts: dust,
+    usd: round(dust.reduce((s, x) => s + (x.usd ?? 0), 0)), status: "ready",
+    action: "Sell to ETH in one transaction (route checked before signing)",
+    detail: `Each worth less than $${DUST_USD}.`,
+  });
+  if (keep.length) findings.push({
+    kind: "holding", title: "Tokens you hold", amounts: keep, usd: round(keep.reduce((s, x) => s + (x.usd ?? 0), 0)), status: "info",
+    action: "Kept as is — select any to sweep",
+  });
+  if (junk.length) findings.push({
+    kind: "junk", title: `${junk.length} junk or unpriced token${junk.length > 1 ? "s" : ""}`, amounts: junk.map(({ why, ...x }) => x),
+    usd: null, status: "review", action: "Burn (ETH reward for burns: soon)",
+    detail: junk.slice(0, 8).map((j) => `${j.symbol}: ${j.why}`).join("; "),
+    data: junk.map((j) => ({ token: j.token, why: j.why })),
+  });
+  notes.push(`${list.length} token contracts checked, ${held.length} with a balance${complete ? "" : " (known-token list only)"}`);
+
+  // ---- NFTs (full mode) — Uniswap position NFTs are left to the Uniswap module ----
+  if (ctx.mode === "full") {
+    const nfts: { c: string; id: string; name: string; type: string; bal: string }[] = [];
+    let pageKey = "";
+    for (let i = 0; i < 10; i++) {
+      const r: any = await alchemyNft(`getNFTsForOwner?owner=${w}&withMetadata=true&pageSize=100${pageKey ? `&pageKey=${pageKey}` : ""}`);
+      for (const n of r.ownedNfts || []) {
+        const c = String(n.contract?.address || n.contractAddress || "").toLowerCase();
+        if (!POSITION_NFTS.has(c)) nfts.push({ c, id: String(n.tokenId), name: n.contract?.name || n.collection?.name || "", type: String(n.tokenType || n.contract?.tokenType || "ERC721"), bal: String(n.balance ?? "1") });
+      }
+      pageKey = r.pageKey || "";
+      if (!pageKey) break;
+    }
+    if (nfts.length) {
+      const cols = new Map<string, string>();
+      for (const n of nfts) cols.set(n.c, n.name || cols.get(n.c) || `${n.c.slice(0, 10)}…`);
+      findings.push({
+        kind: "nft", title: `${nfts.length} NFT${nfts.length > 1 ? "s" : ""} in ${cols.size} collection${cols.size > 1 ? "s" : ""}`,
+        amounts: [], usd: null, status: "review", action: "Burn unwanted NFTs (ETH reward for burns: soon)",
+        detail: [...cols.values()].slice(0, 8).join(", "),
+        ref: { count: nfts.length, collections: cols.size },
+        data: nfts.slice(0, 300).map((n) => ({ contract: n.c, tokenId: n.id, name: n.name, type: n.type, balance: n.bal })),
+      });
+    }
+  } else notes.push("NFTs skipped: needs the indexed RPC (ALCHEMY_KEY)");
+  return { findings, notes };
+}

@@ -1,0 +1,348 @@
+{
+ "lockers": {
+  "WINR": {
+   "slug": "winr",
+   "locker": "0xfDf0Be1BAaD1ea8Ad003e1f488e77544Eb4a6Ce8",
+   "positions": 63,
+   "withQuote": 63,
+   "failed": 0,
+   "usd": 0,
+   "assets": [],
+   "top": [],
+   "at": "2026-12-18T15:15:25.508Z"
+  },
+  "LaunchHood": {
+   "slug": "launchhood",
+   "locker": "0x99B79154Ff4Fc0e313549B809254B02722631ee0",
+   "positions": 4176,
+   "withQuote": 4176,
+   "failed": 0,
+   "usd": 1874,
+   "assets": [
+    {
+     "token": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+     "amount": 1.280614178080518,
+     "usd": 1874.41
+    }
+   ],
+   "top": [
+    {
+     "token": "0xc35968c7f5475bb03a43c7382526f4118e01c0de",
+     "symbol": "VISTA",
+     "usd": 429
+    },
+    {
+     "token": "0xf70b621d8cc5b6cb4ffa7d30005ec69b156fc0de",
+     "symbol": "ASCII",
+     "usd": 372
+    },
+    {
+     "token": "0x5625b33d8d0b189cbd274cec3857656115199e79",
+     "symbol": "Bison",
+     "usd": 302
+    },
+    {
+     "token": "0x6f424b6c571efe1febd620e46eb8989b81edc0de",
+     "symbol": "ROOT",
+     "usd": 116
+    },
+    {
+     "token": "0x77995663c8a0ecc39ff71946de4cf16bf840c0de",
+     "symbol": "HROCK",
+     "usd": 109
+    },
+    {
+     "token": "0xa4c3ada443a41ab6aeaa7685594326dcbeec7c5d",
+     "symbol": "TRUMPCOIN",
+     "usd": 62
+    },
+    {
+     "token": "0x2c67e2bf33f75be8ec89385333af7e7e20e2c0de",
+     "symbol": "Cookie",
+     "usd": 54
+    },
+    {
+     "token": "0x805f81f01166f76b2a2fa6f21964d989bcf5c0de",
+     "symbol": "Stonie",
+     "usd": 37
+    }
+   ],
+   "at": "2026-12-18T15:14:15.130Z"
+  },
+  "RobinFun": {
+   "slug": "robinfun-noxa",
+   "locker": "0x173d8370B4F67535D406F2F46168ec48aa03d26E",
+   "positions": 2368,
+   "withQuote": 2368,
+   "failed": 0,
+   "usd": 25,
+   "assets": [
+    {
+     "token": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+     "amount": 0.017173246999331395,
+     "usd": 25.14
+    }
+   ],
+   "top": [
+    {
+     "token": "0xc367486cc27a232218fc91bc93c63ac1ec8abc73",
+     "symbol": "GENESIS",
+     "usd": 5
+    },
+    {
+     "token": "0x9c2b109d5aca65a2110cc22db85b6aec6db58d50",
+     "symbol": "CATPAY",
+     "usd": 4
+    },
+    {
+     "token": "0x20b515c6ef8f136b1807e1c371bd1a9f5ffac540",
+     "symbol": "LEADERSHIPMATTERS",
+     "usd": 4
+    },
+    {
+     "token": "0x0f98eed1d79cac9d30edef5c076ca5360fb86103",
+     "symbol": "Jobless",
+     "usd": 4
+    },
+    {
+     "token": "0x65a8fcc0cb031b91e183e6dea965c29336d7932b",
+     "symbol": "INUVESTOR",
+     "usd": 2
+    },
+    {
+     "token": "0x6571a3db279dd9f3852d163a7bea1c3f5e932b64",
+     "symbol": "NIGGA",
+     "usd": 1
+    },
+    {
+     "token": "0x6f01c1cf938dbbae7cfe6944292e02c53c913d6d",
+     "symbol": "KOT",
+     "usd": 1
+    }
+   ],
+   "at": "2026-12-18T15:14:16.888Z"
+  },
+  "Trench": {
+   "slug": "trench",
+   "locker": "0x74a40b65320c717F0ECF74f68CcB910edCd08e22",
+   "positions": 3601,
+   "withQuote": 3601,
+   "failed": 0,
+   "usd": 12,
+   "assets": [
+    {
+     "token": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+     "amount": 0.008156844178896547,
+     "usd": 11.94
+    }
+   ],
+   "top": [
+    {
+     "token": "0x6b904852da391efe4e8ae02cf410fd67e6a4cccc",
+     "symbol": "CASHCAT",
+     "usd": 2
+    },
+    {
+     "token": "0xb0489c986bd6ef6119cb2c8c661dec14a66ecccc",
+     "symbol": "a",
+     "usd": 2
+    },
+    {
+     "token": "0x4d020fbb6523f985f1d3f25b3d1e1d2062893076",
+     "symbol": "spinor",
+     "usd": 2
+    },
+    {
+     "token": "0xcd5d7d0b0da67d626b6a0a1c087d81293411cccc",
+     "symbol": "Wukong",
+     "usd": 1
+    },
+    {
+     "token": "0xa1a76de6a79c8a4c5f5e8ef603b710ecf541cccc",
+     "symbol": "BROKEBEAR",
+     "usd": 1
+    },
+    {
+     "token": "0x5eb505e416ba6e185e9ab6780359f63f7c91cccc",
+     "symbol": "HOMEBOY",
+     "usd": 1
+    }
+   ],
+   "at": "2026-12-18T15:15:38.232Z"
+  },
+  "Noxa": {
+   "slug": "robinfun-noxa",
+   "locker": "0x7F03effbd7ceB22A3f80Dd468f67eF27826acD85",
+   "positions": 60142,
+   "withQuote": 60142,
+   "failed": 0,
+   "usd": 410466,
+   "assets": [
+    {
+     "token": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+     "amount": 280.43459444566474,
+     "usd": 410466.26
+    }
+   ],
+   "top": [
+    {
+     "token": "0x0339f5459fc690ac85f1782e15782a151b4a9e1b",
+     "symbol": "WALLET",
+     "usd": 213165
+    },
+    {
+     "token": "0x31be8f7485e36928c9de86566c62da82d4b6bf81",
+     "symbol": "VLAD",
+     "usd": 36112
+    },
+    {
+     "token": "0x8639b074da6a2903faed8da95c0a3cb936f6ad91",
+     "symbol": "CHANGE",
+     "usd": 7546
+    },
+    {
+     "token": "0x97d811b8814ef5150595673ebd1c0075bf8a638b",
+     "symbol": "VROG",
+     "usd": 3919
+    },
+    {
+     "token": "0xffd8e4a26a6bf19ed6155c1472ca67937d639890",
+     "symbol": "Prometheus",
+     "usd": 2541
+    },
+    {
+     "token": "0xa614c13b18b5c754b34ff51e4775ab19568e0536",
+     "symbol": "Snoofi",
+     "usd": 2425
+    },
+    {
+     "token": "0x53e335c7ad7752a1d5774d17c2fd24d7e816da89",
+     "symbol": "CHAIR",
+     "usd": 2344
+    },
+    {
+     "token": "0x4c255a63f85128bb1b5ccfd676c92f8211ef22e2",
+     "symbol": "za",
+     "usd": 2213
+    }
+   ],
+   "at": "2026-12-18T15:15:21.039Z"
+  },
+  "Pons V1 (legacy)": {
+   "slug": "pons",
+   "locker": "0x31ca5E101941A93A7DD6d0497928700625CF54B5",
+   "positions": 1895,
+   "withQuote": 1895,
+   "failed": 0,
+   "usd": 21103,
+   "assets": [
+    {
+     "token": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+     "amount": 14.417774249369376,
+     "usd": 21102.99
+    }
+   ],
+   "top": [
+    {
+     "token": "0x39dbed3a2bd333467115de45665cc57f813c4571",
+     "symbol": "PONS",
+     "usd": 20864
+    },
+    {
+     "token": "0xf4eaec43e22251547fbd2cb2f153e041c3aa4ea6",
+     "symbol": "TEST",
+     "usd": 89
+    },
+    {
+     "token": "0xa206753eb19d8e3f9ae3313adb467bdc2a7a4d90",
+     "symbol": "TROLL",
+     "usd": 32
+    },
+    {
+     "token": "0x0fdf040a8482a2451101c92ed188e6900f256b00",
+     "symbol": "LINKY",
+     "usd": 25
+    },
+    {
+     "token": "0x0c1ed62d7811e5b437e537ac9d0592469c119c74",
+     "symbol": "DIH",
+     "usd": 24
+    },
+    {
+     "token": "0x432c99bbd9dc1d9040087598d7cf40502d7cc20b",
+     "symbol": "PONSHOOD",
+     "usd": 22
+    },
+    {
+     "token": "0x30dcd135d69b3ba4e0902566c8380211a1509f5a",
+     "symbol": "IAMHOOD",
+     "usd": 10
+    },
+    {
+     "token": "0xf9ac04182b392979f4a359ee45ae6b0f9437133c",
+     "symbol": "RobinhoodCat",
+     "usd": 7
+    }
+   ],
+   "at": "2026-12-18T15:22:20.876Z"
+  },
+  "Pons V1": {
+   "slug": "pons",
+   "locker": "0x736D76699C26D0d966744cAe304C000d471f7F35",
+   "positions": 266221,
+   "withQuote": 266221,
+   "failed": 300,
+   "usd": 33042,
+   "assets": [
+    {
+     "token": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+     "amount": 22.574723753881933,
+     "usd": 33042.15
+    }
+   ],
+   "top": [
+    {
+     "token": "0xceebf25b318201f1f949be2fabbfcee231737139",
+     "symbol": "\u5bcc\u8d35",
+     "usd": 2140
+    },
+    {
+     "token": "0x2cc0fac44b8252f6b10208b091aff2c94b4da77d",
+     "symbol": "INJOH",
+     "usd": 605
+    },
+    {
+     "token": "0xfdae23ce76018da62507bb5ef20e6ef5450e8312",
+     "symbol": "VAULT",
+     "usd": 469
+    },
+    {
+     "token": "0x30db03a051205ccbeb1b6524ddf87fbc6c0127bc",
+     "symbol": "TA",
+     "usd": 428
+    },
+    {
+     "token": "0xe8ffd7e24187f72afb08d75b1bb13088a989a791",
+     "symbol": "DELTA",
+     "usd": 284
+    },
+    {
+     "token": "0x92d176ccbeeffecd8089e841d09ea17b6c22d969",
+     "symbol": "VLAD",
+     "usd": 235
+    },
+    {
+     "token": "0x81663e0802375de124734039e6b77c0201df1b2f",
+     "symbol": "snowball",
+     "usd": 213
+    },
+    {
+     "token": "0x9516922a56171ab9834b88864d1010a6d8633296",
+     "symbol": "Artcoin",
+     "usd": 192
+    }
+   ],
+   "at": "2026-12-18T15:22:15.825Z"
+  }
+ }
+}

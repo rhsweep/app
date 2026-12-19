@@ -1,0 +1,51 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app/api/jobs/lp-snapshot/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ],
+      "maxDuration": 800
+    }
+  },
+  "schedules": {
+    "lp-launchhood": {
+      "schedule": "3 4 * * *",
+      "function": "api/jobs/lp-snapshot"
+    },
+    "lp-robinfun": {
+      "schedule": "8 4 * * *",
+      "function": "api/jobs/lp-snapshot"
+    },
+    "lp-noxa": {
+      "schedule": "13 4 * * *",
+      "function": "api/jobs/lp-snapshot"
+    },
+    "lp-winr": {
+      "schedule": "23 4 * * *",
+      "function": "api/jobs/lp-snapshot"
+    },
+    "lp-trench": {
+      "schedule": "28 4 * * *",
+      "function": "api/jobs/lp-snapshot"
+    },
+    "lp-pons-v1": {
+      "schedule": "33 4 * * *",
+      "function": "api/jobs/lp-snapshot"
+    },
+    "lp-pons-v1-legacy": {
+      "schedule": "53 4 * * *",
+      "function": "api/jobs/lp-snapshot"
+    },
+    "lp-bankr": {
+      "schedule": "13 * * * *",
+      "function": "api/jobs/lp-snapshot"
+    },
+    "lp-uniswap-launchpad": {
+      "schedule": "23 * * * *",
+      "function": "api/jobs/lp-snapshot"
+    }
+  }
+}
