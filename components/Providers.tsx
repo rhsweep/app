@@ -1,4 +1,5 @@
 "use client";
+import { ApiController } from "@reown/appkit-controllers";
 import { createAppKit } from "@reown/appkit/react";
 import { WagmiAdapter } from "@reown/appkit-adapter-wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -47,6 +48,11 @@ createAppKit({
   features: { analytics: false, email: false, socials: false, swaps: false, onramp: false, history: false, send: false, receive: false },
 });
 
+// Only the three featured wallets in the list; every other wallet stays under "Search Wallet".
+if (typeof window !== "undefined") {
+  ApiController.subscribeKey("recommended", (list) => { if (list.length) ApiController.state.recommended = []; });
+  ApiController.state.recommended = [];
+}
 const config = adapter.wagmiConfig;
 
 declare module "wagmi" {
