@@ -28,7 +28,7 @@ export async function GET(req: Request) {
   try {
     const owner = getAddress(address) as Address;
     const report = await scan(owner);
-    const picked = report.findings.filter((f) => kinds.includes(f.kind) && (f.kind !== "pons_unswept" || (f.data as any)?.curves) && (f.kind !== "approval" || f.status === "review"));
+    const picked = report.findings.filter((f) => kinds.includes(f.kind) && (f.kind !== "pons_unswept" || (f.data as any)?.curves || (f.data as any)?.sweeps) && (f.kind !== "approval" || f.status === "review"));
     const calls: Call[] = callsForAll(picked, owner);
     const dust = picked.find((f) => f.kind === "dust");
     let swept = null;

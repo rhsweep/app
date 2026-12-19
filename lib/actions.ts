@@ -38,8 +38,9 @@ export function callsForAll(picked: Finding[], user: Address): Call[] {
   for (const f of picked) {
     const d: any = f.data;
     if (f.kind === "pons_fees") { if (d?.escrow) addClaim(d.escrow, !!d.eth, d.tokens ?? []); }
-    else if (f.kind === "pons_unswept" && d?.curves) {
-      for (const c of d.curves) sweeps.push({ to: c, data: encodeFunctionData({ abi: curveAbi, functionName: "sweepFees", args: [0n] }) });
+    else if (f.kind === "pons_unswept" && (d?.curves || d?.sweeps)) {
+      for (const c of d.curves ?? []) sweeps.push({ to: c, data: encodeFunctionData({ abi: curveAbi, functionName: "sweepFees", args: [0n] }) });
+      for (const x of d.sweeps ?? []) sweeps.push({ to: x.to, data: x.data });
       addClaim(d.escrow, (d.pairs as string[]).includes("0x0000000000000000000000000000000000000000"), (d.pairs as string[]).filter((p) => p !== "0x0000000000000000000000000000000000000000"));
     } else if (f.kind !== "dust") rest.push(...callsFor(f, user));
   }

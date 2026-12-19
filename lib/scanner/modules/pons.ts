@@ -223,7 +223,7 @@ export async function pons(ctx: Ctx): Promise<ModuleResult> {
     if (dropped) notes.push(`${dropped} Pons curve sweep${dropped > 1 ? "s" : ""} would revert for this wallet, left out`);
     curveRows.splice(0, curveRows.length, ...curveRows.filter((r) => sweepable.has(r.curve.toLowerCase())));
     // graduated pools: sweeping may need the Pons operator (InternalSwapRequiresOperator), so info only
-    const hookRows: { token: Address; raw: bigint; launch: Address }[] = [];
+    const hookRows: { token: Address; raw: bigint; launch: Address; poolId?: Hex; hook?: Address }[] = [];
 
     if (hook && grads.length) {
       const keys = grads.map((x) => {
@@ -245,7 +245,32 @@ export async function pons(ctx: Ctx): Promise<ModuleResult> {
         if (fee == null || !l?.[0]) return; // not registered under this key
         const share = Number(l[8] ?? 0); // protocolFeeShareBps snapshot
         const creatorPart = (fee * BigInt(10_000 - share)) / 10_000n + (tax ?? 0n);
-        if (creatorPart > 0n) hookRows.push({ token: k.quote, raw: creatorPart, launch: k.x.t });
+        if (creatorPart > 0n) hookRows.push({ token: k.quote, raw: creatorPart, launch: k.x.t, poolId: k.poolId as Hex, hook });
+      });
+    }
+    // Graduated v2 pools: the launch's creator may sweep the hook itself while its pending fees are all in the
+    // quote token (memecoin fees need the Pons operator's swap). Offer the ones whose sweep simulates for this wallet.
+    const poolSweeps: { row: (typeof hookRows)[number]; data: Hex }[] = [];
+    await pool(hookRows.filter((r) => r.poolId && r.hook), 4, async (r) => {
+      for (const data of [
+        encodeFunctionData({ abi: parseAbi(["function sweepPoolFees(bytes32,uint256,uint256)"]), functionName: "sweepPoolFees", args: [r.poolId!, 0n, 0n] }),
+        encodeFunctionData({ abi: parseAbi(["function sweepPoolFees(bytes32,uint256)"]), functionName: "sweepPoolFees", args: [r.poolId!, 0n] }),
+      ]) {
+        try { await client.call({ account: w, to: r.hook!, data }); poolSweeps.push({ row: r, data }); return; } catch { /* next form, or operator only */ }
+      }
+    });
+    if (poolSweeps.length) {
+      const swept = new Set(poolSweeps.map((p) => p.row));
+      hookRows.splice(0, hookRows.length, ...hookRows.filter((r) => !swept.has(r)));
+      const rows = poolSweeps.map((p) => p.row);
+      const a = await amounts(rows.map(({ token, raw }) => ({ token, raw })));
+      const [escrow] = await reads<Address>([{ address: rows[0].hook!, abi: curveEscrowAbi, functionName: "feeEscrow" }]);
+      findings.push({
+        kind: "pons_unswept", title: `Pons fees in ${rows.length} graduated pool${rows.length > 1 ? "s" : ""}`, amounts: a, usd: sumUsd(a), status: "estimate",
+        action: "Sweep the pool and claim, in one go",
+        detail: "Fees still inside the graduated pool's hook. You can sweep them yourself instead of waiting for Pons; your share is estimated from the protocol split.",
+        ref: { launches: rows.map((r) => r.launch).join(","), venue: "hook" },
+        data: { escrow: escrow ?? PONS.escrows[0], sweeps: poolSweeps.map((p) => ({ to: p.row.hook, data: p.data })), pairs: [...new Set(rows.map((r) => r.token.toLowerCase()))] },
       });
     }
     if (curveRows.length) {

@@ -47,7 +47,7 @@ function actionable(f: Finding): { can: boolean; on: boolean; tag: string; why?:
     case "junk": return { can: true, on: false, tag: "Burn" };
     case "nft": return { can: true, on: false, tag: "Burn" };
     case "bridge": return { can: false, on: false, tag: f.status === "ready" ? "Finalize on Ethereum" : "Waiting" };
-    case "pons_unswept": return (f.data as any)?.curves ? { can: true, on: true, tag: "Sweep + claim" } : { can: false, on: false, tag: "Swept by Pons" };
+    case "pons_unswept": return (f.data as any)?.curves || (f.data as any)?.sweeps ? { can: true, on: true, tag: "Sweep + claim" } : { can: false, on: false, tag: "Swept by Pons" };
     default: return { can: false, on: false, tag: "Holding" };
   }
 }
