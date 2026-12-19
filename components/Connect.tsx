@@ -9,7 +9,7 @@ export { short };
 /** Connect / account button. Connecting opens the Reown wallet modal; once connected, a small menu
  *  (scan this wallet, switch wallet, disconnect) that closes on a click anywhere outside it. */
 export function Connect({ label = "Connect wallet", className = "pill" }: { label?: string; className?: string }) {
-  const { address, isConnected, isConnecting, isReconnecting } = useConnection();
+  const { address, isConnected } = useConnection();
   const { mutate: disconnect } = useDisconnect();
   const { open: openModal } = useAppKit();
   const [open, setOpen] = useState(false);
@@ -27,7 +27,7 @@ export function Connect({ label = "Connect wallet", className = "pill" }: { labe
   if (!isConnected) {
     return (
       <button className={className} onClick={() => openModal({ view: "Connect" })}>
-        {isConnecting && !isReconnecting ? "Connecting…" : label}
+        {label}
       </button>
     );
   }
