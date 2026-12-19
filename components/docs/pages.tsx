@@ -342,6 +342,7 @@ await wallet.sendCalls({ chain: { id: chainId }, calls });` },
       { id: "fees", title: "Fees" }, { id: "contract", title: "The SweepRouter contract" },
       { id: "third", title: "Launchpads and other third parties" }, { id: "info", title: "Prices and information" },
       { id: "risks", title: "Risks" }, { id: "use", title: "Acceptable use" }, { id: "liability", title: "No warranty, limited liability" },
+      { id: "disputes", title: "Questions and disputes" },
       { id: "changes", title: "Changes" },
     ],
     body: <>
@@ -380,6 +381,8 @@ await wallet.sendCalls({ chain: { id: chainId }, calls });` },
       <p>Do not use RH Sweep to break any law or sanctions that apply to you, to move funds you do not own, to attack or overload the service, or to get around API rate limits. We may block access, addresses or IPs to protect the service or its users.</p>
       <H2 id="liability">No warranty, limited liability</H2>
       <p>RH Sweep is provided as is and as available, without warranties of any kind. To the fullest extent the law allows, RH Sweep and its contributors are not liable for any loss of funds, profits or data, or any indirect or consequential damage, arising from your use of the site, the API or the contracts, including losses caused by third-party contracts, wrong prices, bugs, network failures or your own transactions.</p>
+      <H2 id="disputes">Questions and disputes</H2>
+      <p>If something went wrong, contact us first through <a href="https://x.com/rhsweep">@rhsweep on X</a> or a <a href="https://github.com/rhsweep/app/issues">GitHub issue</a>, with the transaction hash. We will try to resolve it with you informally within 30 days before either side takes any other step. If any part of these terms cannot be enforced, the rest still applies.</p>
       <H2 id="changes">Changes</H2>
       <p>We may update these terms. The date at the top shows the current version, and using RH Sweep after a change means you accept it.</p>
     </>,
