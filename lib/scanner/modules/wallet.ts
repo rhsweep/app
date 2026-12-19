@@ -1,10 +1,10 @@
 // Everything the wallet holds: tokens sorted into holding / dust / junk, WETH, and NFTs.
 // Tokens are found from every Transfer into the wallet, then current balances are read onchain.
-import { encodeAbiParameters, formatEther, keccak256, maxUint256, parseAbi, toHex, type Address } from "viem";
+import { formatEther, formatUnits, parseAbi, type Address } from "viem";
 import { erc20, ponsFactory } from "../abis";
-import { alchemy, alchemyNft, client, pool, reads, withRetry } from "../chain";
+import { alchemy, alchemyNft, pool, reads } from "../chain";
 import { DUST_USD, PONS, UNI, USDG, WETH, ZERO } from "../config";
-import { ethUsd } from "../prices";
+import { ethUsd, prices } from "../prices";
 import { discover } from "./pons";
 import quoteTokens from "../data/pons-quote-tokens.json";
 import { amounts, metas, round } from "../tokens";
@@ -53,34 +53,43 @@ async function goplus(tokens: string[]): Promise<Map<string, Risk>> {
 async function ponsCurvePrices(w: Address, xs: Amount[]): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   if (!xs.length) return out;
-  const info = await reads<any>(xs.map((x) => ({ address: PONS.factories[0], abi: ponsFactory, functionName: "getLaunchedToken", args: [x.token] })));
-  const onCurve = xs.map((x, i) => ({ x, l: info[i] })).filter((y) => y.l?.exists && Number(y.l.phase) === 0);
+  // every Pons v2 factory: a token belongs to at most one of them
+  const F = PONS.factories;
+  const info = await reads<any>(xs.flatMap((x) => F.map((f) => ({ address: f, abi: ponsFactory, functionName: "getLaunchedToken", args: [x.token] }))));
+  const onCurve = xs.map((x, i) => ({ x, l: F.map((_, j) => info[i * F.length + j]).find((l) => l?.exists) }))
+    .filter((y) => y.l && Number(y.l.phase) === 0) as { x: Amount; l: any }[];
   const ethPx = await ethUsd();
-  await pool(onCurve, 3, async ({ x, l }) => {
-    try {
-      // The curve pulls tokens with transferFrom, so a plain eth_call reverts without an allowance.
-      // We override the allowance in the call's state only (read-only; nothing is approved onchain).
-      // Pons launch tokens use the OpenZeppelin ERC-20 layout: balances in slot 0, allowances in slot 1.
-      const balSlot = keccak256(encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [w, 0n]));
-      const stored = await withRetry(() => client.getStorageAt({ address: x.token, slot: balSlot }));
-      if (!stored || BigInt(stored) !== BigInt(x.raw)) return; // unknown layout: leave unpriced
-      const inner = keccak256(encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [w, 1n]));
-      const allowSlot = keccak256(encodeAbiParameters([{ type: "address" }, { type: "bytes32" }], [l.curve, inner]));
-      const sim = await withRetry(() => client.simulateContract({
-        address: l.curve, abi: curveSell, functionName: "sell", args: [BigInt(x.raw), 0n, w], account: w,
-        stateOverride: [{ address: x.token, stateDiff: [{ slot: allowSlot, value: toHex(maxUint256, { size: 32 }) }] }],
-      }));
-      const quote = (l.pairToken as string).toLowerCase();
-      if (quote === ZERO && ethPx) out.set(x.token, round(Number(formatEther(sim.result as bigint)) * ethPx));
-      else {
-        const [q] = await amounts([{ token: quote as Address, raw: sim.result as bigint }]);
-        if (q?.usd != null) out.set(x.token, q.usd);
-      }
-    } catch { /* curve closed or sell not possible now */ }
+  // Price = what selling the whole balance to the curve returns now. The curve is constant-product on its
+  // getReserves() with fee and creator tax taken from the gross output (checked against simulated sells, exact
+  // to the wei), so a batch of views replaces one storage read and one simulated sell per token.
+  const r = await reads<any>(onCurve.flatMap(({ l }) => [
+    { address: l.curve, abi: curveViews, functionName: "getReserves" },
+    { address: l.curve, abi: curveViews, functionName: "feeBps" },
+    { address: l.curve, abi: curveViews, functionName: "creatorTaxBps" },
+    { address: l.curve, abi: curveViews, functionName: "readyToGraduate" },
+  ]));
+  const quotes: { x: Amount; quote: string; out: bigint }[] = [];
+  onCurve.forEach(({ x, l }, i) => {
+    const res = r[i * 4] as [bigint, bigint] | null, fee = r[i * 4 + 1] as bigint | null, tax = r[i * 4 + 2] as bigint | null, ready = r[i * 4 + 3];
+    if (!res || fee == null || tax == null || ready !== false) return; // unknown curve, or closed to sells
+    const [rq, rt] = res, amt = BigInt(x.raw);
+    if (rq === 0n || rt + amt === 0n) return;
+    const gross = (amt * rq) / (rt + amt);
+    quotes.push({ x, quote: (l.pairToken as string).toLowerCase(), out: gross - (gross * fee) / 10_000n - (gross * tax) / 10_000n });
   });
+  const qt = [...new Set(quotes.map((q) => q.quote).filter((q) => q !== ZERO))] as Address[];
+  const [qPx, qMeta] = await Promise.all([prices(qt), metas(qt)]);
+  for (const q of quotes) {
+    if (q.quote === ZERO) { if (ethPx) out.set(q.x.token, round(Number(formatEther(q.out)) * ethPx)); continue; }
+    const px = qPx.get(q.quote)?.usd, dec = qMeta.get(q.quote)?.decimals;
+    if (px != null && dec != null) out.set(q.x.token, round(Number(formatUnits(q.out, dec)) * px));
+  }
   return out;
 }
-const curveSell = parseAbi(["function sell(uint256 amountIn, uint256 minOut, address to) returns (uint256)"]);
+const curveViews = parseAbi([
+  "function getReserves() view returns (uint256, uint256)", "function feeBps() view returns (uint256)",
+  "function creatorTaxBps() view returns (uint256)", "function readyToGraduate() view returns (bool)",
+]);
 
 /** Token contracts the wallet may hold. Full mode asks Alchemy; lite mode checks a known list. */
 async function candidates(ctx: Ctx): Promise<{ tokens: Address[]; complete: boolean }> {
