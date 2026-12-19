@@ -8,6 +8,14 @@
         }
       ],
       "maxDuration": 800
+    },
+    "app/api/jobs/health/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ],
+      "maxDuration": 600
     }
   },
   "schedules": {
@@ -46,6 +54,10 @@
     "lp-uniswap-launchpad": {
       "schedule": "23 * * * *",
       "function": "api/jobs/lp-snapshot"
+    },
+    "health": {
+      "schedule": "47 1 * * *",
+      "function": "api/jobs/health"
     }
   }
 }

@@ -1,8 +1,7 @@
 import { getAddress, isAddress, type Address } from "viem";
-import { callsForAll, claimFee, dustCalls, type Call } from "@/lib/actions";
 import { json, limited, preflight } from "@/lib/api";
 import { SWEEP_ROUTER } from "@/lib/chain";
-import { buildRoutes, minTotal } from "@/lib/scanner/routes";
+import { buildCalls } from "@/lib/buildCalls";
 import { scan } from "@/lib/scanner/scan";
 import type { Kind } from "@/lib/scanner/types";
 
@@ -28,18 +27,7 @@ export async function GET(req: Request) {
   try {
     const owner = getAddress(address) as Address;
     const report = await scan(owner);
-    const picked = report.findings.filter((f) => kinds.includes(f.kind) && (f.kind !== "pons_unswept" || (f.data as any)?.curves || (f.data as any)?.sweeps) && (f.kind !== "approval" || f.status === "review"));
-    const calls: Call[] = callsForAll(picked, owner);
-    const dust = picked.find((f) => f.kind === "dust");
-    let swept = null;
-    if (dust && SWEEP_ROUTER) {
-      const routes = await buildRoutes(SWEEP_ROUTER as Address, owner, dust.amounts.map((a) => ({ token: a.token, amount: BigInt(a.raw) })));
-      const ok = routes.filter((r) => r.step);
-      calls.push(...dustCalls({ steps: ok.map((r) => r.step), minTotalOut: minTotal(ok).toString() }));
-      swept = routes.map((r) => ({ token: r.token, via: r.via, quoteEth: r.quoteEth }));
-    }
-    const fee = claimFee(report, picked);
-    if (fee.call) calls.push(fee.call);
+    const { picked, calls, swept, fee } = await buildCalls(report, owner, kinds);
     return json({
       chainId: 4663, address: owner, kinds, block: report.block,
       items: picked.map((f) => ({ kind: f.kind, title: f.title, usd: f.usd, status: f.status })),
