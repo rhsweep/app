@@ -1,0 +1,28 @@
+name: Bug report
+description: Something in the app or the API does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: input
+    id: wallet
+    attributes:
+      label: Wallet or transaction (optional)
+      description: A public address or transaction hash helps us reproduce it. Never share a private key or seed phrase.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Scan, Collect, Dust sweep, Unclaimed page, API, Docs, Other]
+    validations:
+      required: true
+  - type: input
+    id: wallet-app
+    attributes:
+      label: Wallet app and device
+      placeholder: e.g. MetaMask on Chrome desktop, Bitget Wallet on Android

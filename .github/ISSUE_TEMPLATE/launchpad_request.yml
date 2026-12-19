@@ -1,0 +1,19 @@
+name: Launchpad request
+description: Ask for a Robinhood Chain launchpad to be supported
+labels: [launchpad]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Launchpad
+    validations:
+      required: true
+  - type: input
+    id: site
+    attributes:
+      label: Website
+  - type: textarea
+    id: contracts
+    attributes:
+      label: Contracts or an example token (optional)
+      description: A factory address, a token launched there, or a claim transaction makes it much faster to add.
