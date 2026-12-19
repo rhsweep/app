@@ -42,7 +42,9 @@ export async function scan(input: string, onPartial?: (r: Report) => void): Prom
 
   function build(findings: Finding[], still: string[]): Report {
   const sum = (f: Finding[]) => round(f.reduce((s, x) => s + (x.usd ?? 0), 0));
-  const claimable = findings.filter((f) => ["pons_fees", "launchpad_fees", "uniswap_fees", "weth", "bridge"].includes(f.kind) && f.status === "ready");
+  // Ready claims, plus Pons fees the wallet can sweep and claim itself right now (an estimate until swept).
+  const claimable = findings.filter((f) => (["pons_fees", "launchpad_fees", "uniswap_fees", "weth", "bridge"].includes(f.kind) && f.status === "ready")
+    || (f.kind === "pons_unswept" && ((f.data as any)?.curves || (f.data as any)?.sweeps)));
   const sweepable = findings.filter((f) => f.kind === "dust");
   const estimate = findings.filter((f) => f.status === "estimate");
 

@@ -8,9 +8,9 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 // Same counting as the scan page headline: ready claims plus dust.
-const COUNTED = new Set(["pons_fees", "launchpad_fees", "uniswap_fees", "weth", "bridge", "dust"]);
+const COUNTED = new Set(["pons_fees", "pons_unswept", "launchpad_fees", "uniswap_fees", "weth", "bridge", "dust"]);
 function label(f: Finding): string {
-  if (f.kind === "pons_fees") return "Pons";
+  if (f.kind === "pons_fees" || f.kind === "pons_unswept") return "Pons";
   if (f.kind === "launchpad_fees") return f.title.replace(/ creator (fees|rewards).*$/i, "");
   if (f.kind === "uniswap_fees") return "Uniswap";
   if (f.kind === "weth") return "WETH";
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   const a = getAddress(body.address);
   const report = (await cachedReport(a.toLowerCase())) ?? (await scan(a).catch(() => null));
   if (!report) return json({ error: "Scan failed, try again" }, 502);
-  const counted = report.findings.filter((f) => COUNTED.has(f.kind) && (f.kind === "dust" || f.status === "ready") && (f.usd ?? 0) > 0);
+  const counted = report.findings.filter((f) => COUNTED.has(f.kind) && (f.kind === "dust" || f.status === "ready" || (f.kind === "pons_unswept" && ((f.data as any)?.curves || (f.data as any)?.sweeps))) && (f.usd ?? 0) > 0);
   const usd = Math.round((report.totals.claimableUsd + report.totals.sweepableUsd) * 100) / 100;
   if (usd < 1) return json({ error: "Nothing worth sharing in this wallet" }, 422);
   const by = new Map<string, number>();
