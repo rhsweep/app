@@ -5,7 +5,7 @@ import { LP_LOGO } from "@/lib/logos";
 import { cachedNetwork, launchRows } from "@/lib/networkCached";
 
 export const revalidate = 1800;
-const BASE = process.env.NEXT_PUBLIC_SITE_URL || "https://rhsweep.vercel.app";
+const BASE = process.env.NEXT_PUBLIC_SITE_URL || "https://rhsweep.com";
 const money = (n: number) => n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(n >= 1e5 ? 0 : 1)}K` : `$${Math.round(n).toLocaleString("en-US")}`;
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 

@@ -7,19 +7,19 @@
 <p>Find the money a wallet left behind: creator fees on every launchpad, uncollected LP fees, dust, stuck withdrawals.<br />Collect it in one batch, from your own wallet.</p>
 
 <p>
-  <a href="https://rhsweep.vercel.app"><img alt="Live" src="https://img.shields.io/badge/app-live-5b6bf0?style=flat-square" /></a>
-  <a href="https://rhsweep.vercel.app/docs"><img alt="Docs" src="https://img.shields.io/badge/docs-read-171826?style=flat-square" /></a>
-  <a href="https://rhsweep.vercel.app/docs/scan"><img alt="API" src="https://img.shields.io/badge/API-free-171826?style=flat-square" /></a>
+  <a href="https://rhsweep.com"><img alt="Live" src="https://img.shields.io/badge/app-live-5b6bf0?style=flat-square" /></a>
+  <a href="https://rhsweep.com/docs"><img alt="Docs" src="https://img.shields.io/badge/docs-read-171826?style=flat-square" /></a>
+  <a href="https://rhsweep.com/docs/scan"><img alt="API" src="https://img.shields.io/badge/API-free-171826?style=flat-square" /></a>
   <img alt="Chain" src="https://img.shields.io/badge/Robinhood%20Chain-4663-c4f82a?style=flat-square&labelColor=171826" />
   <a href="https://robinhoodchain.blockscout.com/address/0x8B1cE55736Baf62CBAD0368eB54b505bb1142356?tab=contract"><img alt="Contract verified" src="https://img.shields.io/badge/contract-verified-7ee2a8?style=flat-square&labelColor=171826" /></a>
   <img alt="Non-custodial" src="https://img.shields.io/badge/non--custodial-yes-7ee2a8?style=flat-square&labelColor=171826" />
 </p>
 
 <p>
-  <a href="https://rhsweep.vercel.app">App</a> ·
-  <a href="https://rhsweep.vercel.app/unclaimed">Unclaimed on Robinhood Chain</a> ·
-  <a href="https://rhsweep.vercel.app/docs">Docs</a> ·
-  <a href="https://rhsweep.vercel.app/docs/status">Status</a>
+  <a href="https://rhsweep.com">App</a> ·
+  <a href="https://rhsweep.com/unclaimed">Unclaimed on Robinhood Chain</a> ·
+  <a href="https://rhsweep.com/docs">Docs</a> ·
+  <a href="https://rhsweep.com/docs/status">Status</a>
 </p>
 
 </div>
@@ -70,11 +70,11 @@ A typical wallet scans in about 4 to 8 seconds, results stream in as each part f
   </tr>
 </table>
 
-Each one has a claim guide at `rhsweep.vercel.app/claim/<launchpad>`.
+Each one has a claim guide at `rhsweep.com/claim/<launchpad>`.
 
 ## API
 
-Free, no key, CORS open. Full reference in the [docs](https://rhsweep.vercel.app/docs).
+Free, no key, CORS open. Full reference in the [docs](https://rhsweep.com/docs).
 
 | Endpoint | Returns |
 | --- | --- |
@@ -84,10 +84,10 @@ Free, no key, CORS open. Full reference in the [docs](https://rhsweep.vercel.app
 | `GET /api/v1/unclaimed` | Creator fees waiting across all launchpads, by source and by launch |
 
 ```bash
-curl "https://rhsweep.vercel.app/api/v1/scan?address=0xYourWallet"
+curl "https://rhsweep.com/api/v1/scan?address=0xYourWallet"
 ```
 
-Embeddable widgets and badges for launchpads are described in [Widgets and badges](https://rhsweep.vercel.app/docs/widgets).
+Embeddable widgets and badges for launchpads are described in [Widgets and badges](https://rhsweep.com/docs/widgets).
 
 ## Contract
 
@@ -140,5 +140,5 @@ Found a vulnerability? Please report it privately, see [SECURITY.md](SECURITY.md
 ---
 
 <div align="center">
-  <sub>Terms of use: <a href="https://rhsweep.vercel.app/terms">rhsweep.vercel.app/terms</a> · Not affiliated with Robinhood or any launchpad listed.</sub>
+  <sub>Terms of use: <a href="https://rhsweep.com/terms">rhsweep.com/terms</a> · Not affiliated with Robinhood or any launchpad listed.</sub>
 </div>

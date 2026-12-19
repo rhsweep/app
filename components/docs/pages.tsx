@@ -7,7 +7,7 @@ import { Cards, Endpoint, H2, Hint, Params, Steps } from "./Bits";
 import { Code } from "./Code";
 import { StatusPanel } from "./StatusPanel";
 
-const BASE = "https://rhsweep.vercel.app";
+const BASE = "https://rhsweep.com";
 export type DocPage = { title: string; description: string; toc: { id: string; title: string }[]; body: ReactNode };
 
 const EXPLORER = "https://robinhoodchain.blockscout.com/address/";
@@ -220,7 +220,7 @@ await wallet.sendCalls({ chain: { id: chainId }, calls });` },
         <li><code>history</code> keeps one total per UTC day.</li>
         <li><code>notCounted</code> lists sources whose numbers are not in yet.</li>
       </ul>
-      <Hint kind="success" title="Free to use">Please link to <a href="/unclaimed">rhsweep.vercel.app/unclaimed</a> as the source.</Hint>
+      <Hint kind="success" title="Free to use">Please link to <a href="/unclaimed">rhsweep.com/unclaimed</a> as the source.</Hint>
     </>,
   },
 

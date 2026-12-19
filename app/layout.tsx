@@ -7,7 +7,7 @@ const sans = Hanken_Grotesk({ subsets: ["latin"], weight: ["300", "400", "500", 
 const mono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://rhsweep.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://rhsweep.com"),
   title: "RH Sweep — the wallet cleaner for Robinhood Chain",
   description: "Find unclaimed creator fees, idle LP fees, dust and risky approvals in any Robinhood Chain wallet, and collect them in one batch.",
   openGraph: { title: "RH Sweep", description: "Every wallet leaves money behind. Collect yours.", siteName: "RH Sweep", type: "website" },

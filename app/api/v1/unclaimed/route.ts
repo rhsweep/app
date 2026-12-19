@@ -4,7 +4,7 @@ import { cachedNetwork, launchRows } from "@/lib/networkCached";
 export const runtime = "nodejs";
 export const OPTIONS = preflight;
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL || "https://rhsweep.vercel.app";
+const BASE = process.env.NEXT_PUBLIC_SITE_URL || "https://rhsweep.com";
 
 /**
  * GET /api/v1/unclaimed → creator fees waiting on Robinhood Chain launchpads: the total, each source, the launches

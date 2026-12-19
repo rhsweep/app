@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/rhsweep/app/security/advisories/new
     about: Please report vulnerabilities privately, not as an issue.
   - name: Documentation
-    url: https://rhsweep.vercel.app/docs
+    url: https://rhsweep.com/docs
     about: API reference, supported launchpads and fees.

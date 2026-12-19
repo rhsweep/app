@@ -7,6 +7,9 @@ const nextConfig = {
     "/api/og/[token]": ["./lib/og/**"], "/opengraph-image": ["./lib/og/**"],
     "/claim/[slug]/opengraph-image": ["./lib/og/**", "./public/logos/**"], "/tools/[slug]/opengraph-image": ["./lib/og/**"],
   },
+  async redirects() {
+    return [{ source: "/:path*", has: [{ type: "host", value: "rhsweep.vercel.app" }], destination: "https://rhsweep.com/:path*", permanent: true }];
+  },
   async headers() {
     return [{
       // the embeddable widget may be framed by any site; everything else may not

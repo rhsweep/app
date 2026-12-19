@@ -24,7 +24,7 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
   const c = verify(token);
   if (!c) notFound();
   const text = `I just recovered ${fmt(c.usd)} that was sitting forgotten in my wallet on Robinhood Chain. Creator fees, LP fees and dust, collected in one go with RH Sweep.`;
-  const site = process.env.NEXT_PUBLIC_SITE_URL || "https://rhsweep.vercel.app";
+  const site = process.env.NEXT_PUBLIC_SITE_URL || "https://rhsweep.com";
   const intent = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(`${site}/s/${token}`)}`;
   return (
     <div className="wrap app">

@@ -185,7 +185,7 @@ async function blockscoutFetch(q: URLSearchParams): Promise<any> {
       if (BLOCKSCOUT_KEYS.length && !key) throw new Error("blockscout 402: every key is out of credits");
       if (key) q.set("apikey", key);
       await indexSlot();
-      const r = await fetch(`${BLOCKSCOUT}?${q}`, { signal: AbortSignal.timeout(20_000), headers: { accept: "application/json", "user-agent": "RHSweep/1.0 (+https://rhsweep.vercel.app)" } });
+      const r = await fetch(`${BLOCKSCOUT}?${q}`, { signal: AbortSignal.timeout(20_000), headers: { accept: "application/json", "user-agent": "RHSweep/1.0 (+https://rhsweep.com)" } });
       if (r.status === 429 && busy < 4) { busy++; attempt--; await new Promise((res) => setTimeout(res, 600 * busy)); continue; }
       if (r.status === 402 && key && attempt < BLOCKSCOUT_KEYS.length) { keyEmptyUntil.set(key, nextUtcMidnight()); continue; }
       if (!r.ok) throw new Error(`blockscout ${r.status}: ${(await r.text().catch(() => "")).slice(0, 120)}`);

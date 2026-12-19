@@ -8,7 +8,7 @@ import { http, WagmiProvider } from "wagmi";
 import { mainnet } from "wagmi/chains";
 import { robinhood } from "@/lib/chain";
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://rhsweep.vercel.app";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://rhsweep.com";
 // A Reown (WalletConnect) project id is public by design: it identifies the app to the relay, it is not a secret.
 const PROJECT_ID = process.env.NEXT_PUBLIC_REOWN_PROJECT_ID || "c35f344e6c56e011b375d45fa569a075";
 

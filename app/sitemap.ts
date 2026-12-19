@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { GUIDES } from "@/lib/launchpadGuides";
 import { SCAN_TOOLS } from "@/lib/nav";
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL || "https://rhsweep.vercel.app";
+const BASE = process.env.NEXT_PUBLIC_SITE_URL || "https://rhsweep.com";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();

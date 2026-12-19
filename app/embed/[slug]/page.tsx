@@ -3,7 +3,7 @@ import { compact, embedFigure } from "@/lib/embedData";
 
 export const revalidate = 600;
 export const metadata = { robots: { index: false } };
-const BASE = process.env.NEXT_PUBLIC_SITE_URL || "https://rhsweep.vercel.app";
+const BASE = process.env.NEXT_PUBLIC_SITE_URL || "https://rhsweep.com";
 
 /** Embeddable card: what is waiting on one launchpad (or all), linking creators to check their wallet. */
 export default async function Embed({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ theme?: string }> }) {
