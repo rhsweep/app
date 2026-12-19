@@ -29,7 +29,7 @@ export function NetworkPanel({ ponsUsd }: { ponsUsd?: number }) {
           ))}
         </div>
       )}
-      {net && <p className="note" style={{ textAlign: "center", lineHeight: 1.6, margin: 0 }}>Not in this total: fees still inside locked LP positions on {net.inPositions.join(", ")}. The scan finds all of them for your wallet.</p>}
+      {net && net.inPositions.length > 0 && <p className="note" style={{ textAlign: "center", lineHeight: 1.6, margin: 0 }}>Not in this total: fees still inside locked LP positions on {net.inPositions.join(", ")}. The scan finds all of them for your wallet.</p>}
     </div>
   );
 }

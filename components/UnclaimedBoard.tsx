@@ -57,9 +57,9 @@ export function UnclaimedBoard() {
         <p className="note" style={{ textAlign: "center" }}>Tokens only, never wallets. Tap a launch to share it. Launched one of these? Scan the creator wallet to see your share and claim it.</p>
       </>}
 
-      <p className="note" style={{ textAlign: "center", lineHeight: 1.6 }}>
+      {net.inPositions.length > 0 && <p className="note" style={{ textAlign: "center", lineHeight: 1.6 }}>
         Not in this total: fees still inside locked LP positions on {net.inPositions.join(", ")}. A wallet scan finds those too.
-      </p>
+      </p>}
     </div>
   );
 }
