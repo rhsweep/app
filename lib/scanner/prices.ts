@@ -42,7 +42,7 @@ export async function prices(tokens: Address[]): Promise<Map<string, Price>> {
       for (const [k, v] of Object.entries<any>(d.coins || {})) {
         if (typeof v.price === "number" && (v.confidence ?? 1) >= 0.8) out.set(k.split(":")[1].toLowerCase(), { usd: v.price, source: "defillama" });
       }
-    } catch { for (const t of part) unsure.add(t); /* fall through to DexScreener */ }
+    } catch (e) { console.warn("prices: defillama failed", String(e).slice(0, 160)); for (const t of part) unsure.add(t); /* fall through to DexScreener */ }
   }
   // DexScreener: up to 30 tokens per call; take the deepest pool where the token is the base
   const rest = todo.filter((t) => !out.has(t));
@@ -59,7 +59,7 @@ export async function prices(tokens: Address[]): Promise<Map<string, Price>> {
       }
       for (const [t, p] of best) out.set(t, { usd: Number(p.priceUsd), source: "dexscreener", liquidityUsd: Number(p.liquidity.usd) });
       for (const t of part) unsure.delete(t);
-    } catch { for (const t of part) unsure.add(t); /* leave unpriced, uncached */ }
+    } catch (e) { console.warn("prices: dexscreener failed", String(e).slice(0, 160)); for (const t of part) unsure.add(t); /* leave unpriced, uncached */ }
   }
   for (const t of todo) if (out.has(t) || !unsure.has(t)) cache.set(t, { at: Date.now(), p: out.get(t) ?? null });
   return out;
