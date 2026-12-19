@@ -98,7 +98,7 @@ export function Results({ address, only }: { address: string; only?: string }) {
     const t0 = Date.now(), got = new Map<Hex, boolean>();
     const n = packed.hashes.length;
     const tick = async () => {
-      await Promise.all(packed.hashes.filter((h) => !got.has(h)).map((h) => rh.getTransactionReceipt({ hash: h }).then((r) => got.set(h, r.status === "success")).catch(() => {})));
+      await Promise.all(packed.hashes.filter((h) => !got.has(h)).map((h) => rh.getTransactionReceipt({ hash: h }).then((r: { status: string }) => got.set(h, r.status === "success")).catch(() => {})));
       const landed = startNonce != null && me ? Math.max(0, (await rh.getTransactionCount({ address: me as Address, blockTag: "latest" }).catch(() => startNonce)) - startNonce) : 0;
       if (!live) return;
       const ok = packed.hashes.filter((h) => got.get(h) === true);

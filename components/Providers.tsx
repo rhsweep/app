@@ -1,25 +1,54 @@
 "use client";
+import { createAppKit } from "@reown/appkit/react";
+import { WagmiAdapter } from "@reown/appkit-adapter-wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { createConfig, http, WagmiProvider } from "wagmi";
+import { http, WagmiProvider } from "wagmi";
 import { mainnet } from "wagmi/chains";
-import { coinbaseWallet, injected, metaMask } from "wagmi/connectors";
 import { robinhood } from "@/lib/chain";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://rhsweep.vercel.app";
+// A Reown (WalletConnect) project id is public by design: it identifies the app to the relay, it is not a secret.
+const PROJECT_ID = process.env.NEXT_PUBLIC_REOWN_PROJECT_ID || "c35f344e6c56e011b375d45fa569a075";
 
-// Browser wallets announce themselves (EIP-6963), so MetaMask, Rabby, Coinbase Wallet etc. all show up.
-// On phones without an extension, MetaMask and Coinbase Wallet connect to their apps (deep link or QR).
-const config = createConfig({
-  chains: [robinhood, mainnet], // Ethereum only to finalize bridge withdrawals
-  connectors: [
-    injected(),
-    metaMask({ dapp: { name: "RH Sweep", url: SITE }, analytics: { enabled: false } } as any),
-    coinbaseWallet({ appName: "RH Sweep", appLogoUrl: `${SITE}/icon.svg`, preference: { options: "eoaOnly" } }),
-  ],
-  transports: { [robinhood.id]: http(), [mainnet.id]: http("https://ethereum-rpc.publicnode.com") },
+// Robinhood Chain first; Ethereum only to finalize bridge withdrawals.
+const networks = [robinhood, mainnet] as [typeof robinhood, typeof mainnet];
+
+const adapter = new WagmiAdapter({
+  networks,
+  projectId: PROJECT_ID,
   ssr: true,
+  transports: { [robinhood.id]: http(), [mainnet.id]: http("https://ethereum-rpc.publicnode.com") },
 });
+
+// The connect modal: browser extensions (EIP-6963), mobile wallets over WalletConnect (QR on desktop,
+// deep link on phones) and the full wallet list. No email or social sign-in, no swaps or on-ramp.
+createAppKit({
+  adapters: [adapter],
+  networks,
+  defaultNetwork: robinhood,
+  projectId: PROJECT_ID,
+  metadata: { name: "RH Sweep", description: "The wallet cleaner for Robinhood Chain", url: SITE, icons: [`${SITE}/apple-icon.png`] },
+  chainImages: { [robinhood.id]: "/logos/robinhood.png", [mainnet.id]: "/logos/eth.png" },
+  featuredWalletIds: [
+    "c57ca95b47569778a828d19178114f4db188b89b763c899ba0be274e97267d96", // MetaMask
+    "18388be9ac2d02726dbac9777c96efaac06d744b2f6d580fccdd4127a6d01fd1", // Rabby
+    "fd20dc426fb37566d803205b19bbc1d4096b248ac04548e3cfb6b3a38bd033aa", // Coinbase Wallet
+    "38f5d18bd8522c244bdd70cb4a68e0e718865155811c043f052fb9f1c51de662", // Bitget Wallet
+  ],
+  themeMode: "dark",
+  themeVariables: {
+    "--w3m-accent": "#5b6bf0",
+    "--w3m-color-mix": "#171826",
+    "--w3m-color-mix-strength": 40,
+    "--w3m-border-radius-master": "3px",
+    "--w3m-font-family": "var(--font-sans), 'Hanken Grotesk', system-ui, sans-serif",
+    "--w3m-z-index": 1000,
+  },
+  features: { analytics: false, email: false, socials: false, swaps: false, onramp: false, history: false, send: false, receive: false },
+});
+
+const config = adapter.wagmiConfig;
 
 declare module "wagmi" {
   interface Register { config: typeof config }
