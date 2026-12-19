@@ -71,6 +71,8 @@ export async function finding(platform: string, wallet: Address, calls: Call[], 
   if (!gains || !gains.size) return null;
   const a = await amounts([...gains].filter(([, v]) => v > 0n).map(([token, raw]) => ({ token: token as Address, raw })));
   if (!a.length) return null;
+  const usd = sumUsd(a);
+  if (usd != null && usd < 0.01) return null; // worth less than a cent: not worth a transaction
   return {
     kind: "launchpad_fees", title: `${platform} creator fees`, amounts: a, usd: sumUsd(a), status: "ready",
     action: `Claim from ${platform} (${note})`, ref: { platform, url }, data: { calls },

@@ -4,7 +4,7 @@
 //     (after graduation), or in the v3 hook waiting for the Pons collector. Amounts here are estimates.
 import { encodeAbiParameters, encodeFunctionData, keccak256, parseAbi, parseAbiItem, toEventSelector, type Address, type Hex } from "viem";
 import { ponsCurve, ponsEscrow, ponsFactory } from "../abis";
-import { addrFromTopic, client, indexLogsPaged, logsAll, logsFromOwnTxs, reads, topicAddr } from "../chain";
+import { addrFromTopic, client, indexLogsPaged, logsAll, logsFromOwnTxs, pool, reads, topicAddr } from "../chain";
 import { PONS, ZERO } from "../config";
 import { amounts, sumUsd } from "../tokens";
 import type { Ctx, Finding, ModuleResult } from "../types";
@@ -212,6 +212,16 @@ export async function pons(ctx: Ctx): Promise<ModuleResult> {
       const creatorPart = (fee * BigInt(10_000 - Number(share ?? 0))) / 10_000n + (tax ?? 0n);
       if (creatorPart > 0n) curveRows.push({ token: x.l.pairToken as Address, raw: creatorPart, launch: x.t, curve: x.l.curve });
     });
+    // Only offer curves whose sweep this wallet can actually run now: some revert (dust-sized fees,
+    // or the wallet is no longer the one allowed to sweep), and one reverting call would sink a batched collect.
+    const sweepData = encodeFunctionData({ abi: parseAbi(["function sweepFees(uint256 minOut)"]), functionName: "sweepFees", args: [0n] });
+    const sweepable = new Set<string>();
+    await pool(curveRows, 4, async (r) => {
+      try { await client.call({ account: w, to: r.curve, data: sweepData }); sweepable.add(r.curve.toLowerCase()); } catch { /* not sweepable by this wallet now */ }
+    });
+    const dropped = curveRows.length - sweepable.size;
+    if (dropped) notes.push(`${dropped} Pons curve sweep${dropped > 1 ? "s" : ""} would revert for this wallet, left out`);
+    curveRows.splice(0, curveRows.length, ...curveRows.filter((r) => sweepable.has(r.curve.toLowerCase())));
     // graduated pools: sweeping may need the Pons operator (InternalSwapRequiresOperator), so info only
     const hookRows: { token: Address; raw: bigint; launch: Address }[] = [];
 
