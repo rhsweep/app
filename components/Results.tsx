@@ -92,6 +92,27 @@ export function Results({ address, only }: { address: string; only?: string }) {
   // Progress comes from the wallet's nonce (how many of its transactions have landed) as well as from receipts:
   // some in-app wallets hand back ids that are not the real transaction hashes, so receipts alone never arrive.
   const [startNonce, setStartNonce] = useState<number | null>(null);
+  const [batchSize, setBatchSize] = useState(0);
+  // Batched requests: some wallets (EIP-7702 smart accounts among them) send every call as its own transaction and
+  // never report the batch as finished. Watch the wallet's nonce too: once it has moved and stopped moving, or moved
+  // by the number of calls, the batch is done and a fresh scan shows what actually landed.
+  const [nonceDone, setNonceDone] = useState(false);
+  useEffect(() => {
+    setNonceDone(false);
+    if (!send.data?.id || startNonce == null || !rh || !me) return;
+    let live = true, last = startNonce, lastMove = Date.now();
+    const t0 = Date.now();
+    const poll = async () => {
+      const n = await rh.getTransactionCount({ address: me as Address, blockTag: "latest" }).catch(() => last);
+      if (!live) return;
+      if (n !== last) { last = n; lastMove = Date.now(); }
+      const moved = last - startNonce;
+      if (moved > 0 && (moved >= batchSize || Date.now() - lastMove > 12_000)) { setNonceDone(true); return; }
+      if (Date.now() - t0 < 600_000) setTimeout(poll, 2500);
+    };
+    poll();
+    return () => { live = false; };
+  }, [send.data?.id, startNonce, rh, me, batchSize]);
   useEffect(() => {
     if (!packed || !rh) { setTrack(null); return; }
     let live = true;
@@ -114,7 +135,7 @@ export function Results({ address, only }: { address: string; only?: string }) {
   }, [packed, rh, startNonce, me]);
   const outcome: "success" | "failure" | "partial" | "pending" | null = packed
     ? !track ? "pending" : track.left ? "pending" : !track.bad ? "success" : track.ok.length ? "partial" : "failure"
-    : native.data?.status === "success" ? "success" : native.data?.status === "failure" ? "failure" : send.data?.id ? "pending" : null;
+    : native.data?.status === "success" ? "success" : native.data?.status === "failure" ? "failure" : nonceDone ? "success" : send.data?.id ? "pending" : null;
   const [sentAt, setSentAt] = useState(0);
   const [, setNow] = useState(0);
   useEffect(() => { if (outcome !== "pending" || packed) return; const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t); }, [outcome, packed]);
@@ -245,6 +266,7 @@ export function Results({ address, only }: { address: string; only?: string }) {
       setStartNonce(rh ? await rh.getTransactionCount({ address: me as Address, blockTag: "latest" }).catch(() => null) : null);
       if (canBatch && !forceSingle) {
         setBusy(`Confirm in your wallet (${calls.length} action${calls.length > 1 ? "s" : ""})…`);
+        setBatchSize(calls.length);
         await send.mutateAsync({ calls, experimental_fallback: true } as any);
       } else {
         const hashes: Hex[] = [];

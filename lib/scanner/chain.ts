@@ -459,3 +459,32 @@ export async function hasCode(addrs: Address[]): Promise<boolean[]> {
   }
   return out;
 }
+
+// Verified contract names from the explorer; they practically never change, so they are kept for 30 days.
+const nameMemo = new Map<string, string | null>();
+export async function contractNames(addrs: Address[]): Promise<Map<string, string | null>> {
+  const out = new Map<string, string | null>();
+  const rc = await sharedCache();
+  await pool(addrs.map((a) => a.toLowerCase()), 4, async (a) => {
+    if (nameMemo.has(a)) { out.set(a, nameMemo.get(a)!); return; }
+    const k = `cname:${a}`;
+    const hit = rc ? await rc.get(k).catch(() => undefined) : undefined;
+    if (hit !== undefined && hit !== null) { const v = (hit as any).n ?? null; nameMemo.set(a, v); out.set(a, v); return; }
+    if (!indexReady()) return;
+    try {
+      const body: any = await blockscoutFetch(new URLSearchParams({ module: "contract", action: "getsourcecode", address: a }));
+      const r = Array.isArray(body?.result) ? body.result[0] : null;
+      let name: string | null = r?.ContractName || null;
+      const impl = r?.ImplementationAddress || r?.Implementation;
+      if (name && /proxy/i.test(name) && impl && /^0x[0-9a-f]{40}$/i.test(impl)) {
+        const b2: any = await blockscoutFetch(new URLSearchParams({ module: "contract", action: "getsourcecode", address: impl })).catch(() => null);
+        const n2 = Array.isArray(b2?.result) ? b2.result[0]?.ContractName : null;
+        name = n2 || null; // a verified proxy in front of unverified code says nothing about what it does
+      }
+      nameMemo.set(a, name); out.set(a, name);
+      if (rc) void rc.set(k, { n: name }, { ttl: 30 * 86400, name: "" }).catch(() => {});
+    } catch { /* unknown for now */ }
+  });
+  if (nameMemo.size > 50_000) nameMemo.clear();
+  return out;
+}
