@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: "RH Sweep — the wallet cleaner for Robinhood Chain",
   description: "Find unclaimed creator fees, idle LP fees, dust and risky approvals in any Robinhood Chain wallet, and collect them in one batch.",
   openGraph: { title: "RH Sweep", description: "Every wallet leaves money behind. Collect yours.", siteName: "RH Sweep", type: "website" },
-  twitter: { card: "summary_large_image", title: "RH Sweep", description: "Every wallet leaves money behind. Collect yours." },
+  twitter: { card: "summary_large_image", site: "@rhsweep", creator: "@rhsweep", title: "RH Sweep", description: "Every wallet leaves money behind. Collect yours." },
 };
 export const viewport: Viewport = { themeColor: "#171826", colorScheme: "dark" };
 

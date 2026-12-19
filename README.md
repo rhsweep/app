@@ -19,7 +19,8 @@
   <a href="https://rhsweep.com">App</a> ·
   <a href="https://rhsweep.com/unclaimed">Unclaimed on Robinhood Chain</a> ·
   <a href="https://rhsweep.com/docs">Docs</a> ·
-  <a href="https://rhsweep.com/docs/status">Status</a>
+  <a href="https://rhsweep.com/docs/status">Status</a> ·
+  <a href="https://x.com/rhsweep">X</a>
 </p>
 
 </div>

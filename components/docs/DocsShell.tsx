@@ -1,5 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
+import { Socials } from "../Chrome";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DOC_GROUPS, docHref } from "@/lib/docsNav";
 import { Mark } from "../Logo";
@@ -54,6 +55,7 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
             <input ref={search} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search docs" aria-label="Search docs" />
             <kbd>⌘K</kbd>
           </label>
+          <Socials className="socials gb-socials" />
           <a className="gb-app" href="/">Open app</a>
         </div>
       </header>
@@ -73,6 +75,7 @@ export function DocsShell({ children }: { children: React.ReactNode }) {
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search docs" aria-label="Search docs" />
             </label>
             <Sidebar query={query} onNavigate={() => setOpen(false)} />
+            <Socials className="socials sheet-socials" />
           </div>
         </div>
       )}
