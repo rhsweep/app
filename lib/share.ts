@@ -12,7 +12,8 @@ import { metas } from "./scanner/tokens";
 const SECRET = process.env.SHARE_SECRET || randomBytes(32).toString("hex");
 export const shareReady = !!process.env.SHARE_SECRET || process.env.VERCEL_ENV !== "production";
 
-export type Card = { a: string; usd: number; n: number; t: number };
+/** k "f": what a scan found (not yet collected); s: the sources it came from, largest first. */
+export type Card = { a: string; usd: number; n: number; t: number; k?: "f"; s?: string[] };
 
 export function sign(card: Card): string {
   const body = Buffer.from(JSON.stringify(card)).toString("base64url");

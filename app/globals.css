@@ -572,3 +572,4 @@ label { color: var(--ink-2); }
 .gb-socials { margin-left: 4px; }
 .gb-socials a { width: 32px; height: 32px; }
 @media (max-width: 720px) { .gb-top .gb-socials { display: none; } }
+.share-found { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; }

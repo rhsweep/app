@@ -172,6 +172,21 @@ export function Results({ address, only }: { address: string; only?: string }) {
   }, [address, nonce]);
 
   const [share, setShare] = useState<string | null>(null);
+  const [sharing, setSharing] = useState(false);
+  /** Post what this scan found: the server signs the amount from its own copy of the scan. */
+  const shareFound = async () => {
+    const w = window.open("", "_blank"); // opened now so the browser does not block it as a popup
+    setSharing(true);
+    try {
+      const r = await fetch("/api/share/found", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address }) });
+      const d = r.ok ? await r.json() : null;
+      if (!d?.url) { w?.close(); return; }
+      const abs = `${window.location.origin}${d.url}`;
+      const text = `RH Sweep found ${usd(d.usd)} sitting unclaimed in my wallet on Robinhood Chain. Check yours:`;
+      const intent = `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(abs)}`;
+      if (w) w.location.href = intent; else window.location.href = intent;
+    } catch { w?.close(); } finally { setSharing(false); }
+  };
   useEffect(() => {
     if ((outcome !== "success" && outcome !== "partial") || !me) return;
     const txs = doneTxs;
@@ -271,6 +286,12 @@ export function Results({ address, only }: { address: string; only?: string }) {
         <span className="huge" style={{ fontSize: "clamp(40px, 10vw, 60px)", color: "var(--lime)" }}>
           {report && !(still.length && !(filtered ? visUsd : report.totals.claimableUsd + report.totals.sweepableUsd)) ? usd(filtered ? visUsd : report.totals.claimableUsd + report.totals.sweepableUsd) : "???"}
         </span>
+        {report && !still.length && !filtered && report.totals.claimableUsd + report.totals.sweepableUsd >= 1 && (
+          <button className="pill ghost share-found" onClick={shareFound} disabled={sharing}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+            {sharing ? "Preparing card…" : "Share what you found"}
+          </button>
+        )}
         {report?.mode === "lite" && <div className="banner" style={{ textAlign: "left" }}>Quick scan: known tokens, launches, LP positions and withdrawals were checked. A full scan of every token, NFT and approval is coming.</div>}
       </section>
 
