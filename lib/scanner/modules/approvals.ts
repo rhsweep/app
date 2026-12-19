@@ -2,7 +2,7 @@
 // Found from the wallet's own Approval events, then confirmed against current onchain state.
 import { maxUint256, parseAbiItem, toEventSelector, type Address } from "viem";
 import { erc20, erc721, permit2 } from "../abis";
-import { addrFromTopic, alchemy, client, logsAll, pool, reads, topicAddr, walletTxs } from "../chain";
+import { addrFromTopic, alchemy, hasCode, logsAll, reads, topicAddr, walletTxs } from "../chain";
 import { ALCHEMY_LOGS, KNOWN_SPENDERS, UNI } from "../config";
 import { metas } from "../tokens";
 import type { Ctx, Finding, ModuleResult } from "../types";
@@ -73,8 +73,8 @@ export async function approvals(ctx: Ctx): Promise<ModuleResult> {
 
   // spender type: known protocol, contract, or plain wallet (EOA)
   const spenders = [...new Set(live.map((l) => l.spender))];
-  const codes = await pool(spenders, 6, (s) => client.getCode({ address: s }).catch(() => undefined));
-  const isContract = new Map(spenders.map((s, i) => [s, !!codes[i] && codes[i] !== "0x"]));
+  const codes = await hasCode(spenders);
+  const isContract = new Map(spenders.map((s, i) => [s, codes[i]]));
   const m = await metas(live.filter((l) => l.type !== "nft-all").map((l) => l.token));
 
   const items = live.map((l) => {

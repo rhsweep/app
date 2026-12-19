@@ -332,10 +332,20 @@ async function blockscoutLogs(topics: Topics, address: Address, from: bigint): P
   for (let i = 0; i < fixed.length; i++) for (let j = i + 1; j < fixed.length; j++) q.set(`topic${fixed[i]}_${fixed[j]}_opr`, "and");
   const t0 = Date.now(), tag = `${address.slice(0, 10)} ${String((topics as any[])[0] ?? "").slice(0, 10)}`;
   try {
-    const body: any = await blockscoutRaw(q);
-    const list = Array.isArray(body?.result) ? body.result : null;
-    if (!list) { if (/no (logs|records) found/i.test(String(body?.message))) { indexFails = 0; return []; } throw new Error(String(body?.message || "bad response")); }
-    if (list.length >= 1000) return null; // the API caps a page at 1000: let the RPC windows get everything
+    let list: any[] = [];
+    // The API caps a response at 1000 logs (oldest first): continue from the last block seen, a few pages at most,
+    // then fall back to the RPC windows for anything bigger.
+    for (let pageN = 0; ; pageN++) {
+      const body: any = await blockscoutRaw(q);
+      const got = Array.isArray(body?.result) ? body.result : null;
+      if (!got) { if (/no (logs|records) found/i.test(String(body?.message))) break; throw new Error(String(body?.message || "bad response")); }
+      list.push(...got);
+      if (got.length < 1000) break;
+      if (pageN >= 7) return null;
+      q.set("fromBlock", String(BigInt(got[got.length - 1].blockNumber)));
+    }
+    const seen = new Set<string>();
+    list = list.filter((l) => { const k = `${l.transactionHash}:${l.logIndex}`; if (seen.has(k)) return false; seen.add(k); return true; });
     indexFails = 0; logStats.index++;
     if (Date.now() - t0 > 3000) console.log(`blockscout slow ${Date.now() - t0}ms ${tag} n=${list.length}`);
     return list.map((l: any) => ({
@@ -428,4 +438,24 @@ export async function alchemyNft<T = any>(path: string): Promise<T> {
     if (!r.ok) throw new Error(`alchemy nft ${r.status}`);
     return r.json() as Promise<T>;
   });
+}
+
+// Tiny helper run only inside eth_call (never deployed): returns EXTCODESIZE for each 32-byte word of calldata.
+const CODE_SIZE_HELPER = "0x60005b8036111560155780353b81526020016002565b6000f3" as Hex;
+const HELPER_AT = "0x00000000000000000000000000000000c0de5100" as Address;
+/** Which addresses are contracts, in one eth_call per 500 addresses instead of one eth_getCode each. */
+export async function hasCode(addrs: Address[]): Promise<boolean[]> {
+  const out: boolean[] = [];
+  for (let i = 0; i < addrs.length; i += 500) {
+    const part = addrs.slice(i, i + 500);
+    const data = (`0x${part.map((a) => a.slice(2).toLowerCase().padStart(64, "0")).join("")}`) as Hex;
+    const r = await withRetry(() => client.call({ to: HELPER_AT, data, stateOverride: [{ address: HELPER_AT, code: CODE_SIZE_HELPER }] })).catch(() => null);
+    const hex = r?.data?.slice(2) ?? "";
+    if (hex.length !== part.length * 64) {
+      // fallback: one by one
+      const codes = await pool(part, 6, (s) => client.getCode({ address: s }).catch(() => undefined));
+      out.push(...codes.map((c) => !!c && c !== "0x"));
+    } else for (let j = 0; j < part.length; j++) out.push(BigInt(`0x${hex.slice(j * 64, j * 64 + 64)}`) > 0n);
+  }
+  return out;
 }
