@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/assets/banner.png" alt="RH Sweep: every launchpad, one scan" width="100%" />
+<img src=".github/assets/banner.png" alt="RH Sweep: money you left behind, found" width="100%" />
 
 <h3>The wallet cleaner for Robinhood Chain</h3>
 
