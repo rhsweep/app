@@ -42,7 +42,7 @@ export default function Deploy() {
     setErr("");
     try {
       if (chainId !== robinhood.id) await switchChain({ chainId: robinhood.id });
-      await viaFactory.mutateAsync({ to: CREATE2_DEPLOYER, data: concat([SALT, initCode!]), chainId: robinhood.id });
+      await viaFactory.mutateAsync({ to: CREATE2_DEPLOYER, data: concat([SALT, initCode!]), chainId: robinhood.id, gas: 2_600_000n });
     } catch (e: any) { setErr(String(e?.shortMessage || e?.message).slice(0, 200)); }
   }
 
@@ -50,7 +50,7 @@ export default function Deploy() {
     setErr("");
     try {
       if (chainId !== robinhood.id) await switchChain({ chainId: robinhood.id });
-      await deploy.mutateAsync({ abi: sweepRouterAbi, bytecode: sweepRouterBytecode, args: [o as Address, WETH, UNIVERSAL_ROUTER, t as Address, 50, PONS_FACTORIES], chainId: robinhood.id });
+      await deploy.mutateAsync({ abi: sweepRouterAbi, bytecode: sweepRouterBytecode, args: [o as Address, WETH, UNIVERSAL_ROUTER, t as Address, 50, PONS_FACTORIES], chainId: robinhood.id, gas: 2_600_000n });
     } catch (e: any) { setErr(String(e?.shortMessage || e?.message).slice(0, 200)); }
   }
 
@@ -58,7 +58,7 @@ export default function Deploy() {
   return (
     <div className="wrap" style={{ maxWidth: 720 }}>
       <nav className="nav"><Brand /><Connect /></nav>
-      <section style={{ padding: "40px 0 80px", display: "flex", flexDirection: "column", gap: 18 }}>
+      <section style={{ padding: "120px 0 80px", display: "flex", flexDirection: "column", gap: 18 }}>
         <span className="kicker">Owner tools</span>
         <h1 className="h2" style={{ fontSize: 40 }}>Deploy the SweepRouter</h1>
         <p style={{ margin: 0, color: "var(--muted)", lineHeight: 1.6 }}>
