@@ -11,7 +11,7 @@
   <a href="https://rhsweep.com/docs"><img alt="Docs" src="https://img.shields.io/badge/docs-read-171826?style=flat-square" /></a>
   <a href="https://rhsweep.com/docs/scan"><img alt="API" src="https://img.shields.io/badge/API-free-171826?style=flat-square" /></a>
   <img alt="Chain" src="https://img.shields.io/badge/Robinhood%20Chain-4663-c4f82a?style=flat-square&labelColor=171826" />
-  <a href="https://robinhoodchain.blockscout.com/address/0x8B1cE55736Baf62CBAD0368eB54b505bb1142356?tab=contract"><img alt="Contract verified" src="https://img.shields.io/badge/contract-verified-7ee2a8?style=flat-square&labelColor=171826" /></a>
+  <a href="https://robinhoodchain.blockscout.com/address/0x0476e1F37e9914AF1Ff102f07f5445Fa1269A9D6?tab=contract"><img alt="Contract verified" src="https://img.shields.io/badge/contract-verified-7ee2a8?style=flat-square&labelColor=171826" /></a>
   <img alt="Non-custodial" src="https://img.shields.io/badge/non--custodial-yes-7ee2a8?style=flat-square&labelColor=171826" />
 </p>
 
@@ -94,7 +94,7 @@ Embeddable widgets and badges for launchpads are described in [Widgets and badge
 
 | | |
 | --- | --- |
-| **SweepRouter** | [`0x8B1cE55736Baf62CBAD0368eB54b505bb1142356`](https://robinhoodchain.blockscout.com/address/0x8B1cE55736Baf62CBAD0368eB54b505bb1142356) |
+| **SweepRouter** | [`0x0476e1F37e9914AF1Ff102f07f5445Fa1269A9D6`](https://robinhoodchain.blockscout.com/address/0x0476e1F37e9914AF1Ff102f07f5445Fa1269A9D6) |
 | **Network** | Robinhood Chain (chain id 4663) |
 | **Fee** | 0.5% on what is collected, hard-capped at 1% in the contract |
 

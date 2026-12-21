@@ -27,9 +27,9 @@ Fork results (Dec 18, 2026): 25 USDG → 0.01757 ETH via v3 0.05% pool, fee 0.00
 
 | | |
 | --- | --- |
-| Address | [`0x8B1cE55736Baf62CBAD0368eB54b505bb1142356`](https://robinhoodchain.blockscout.com/address/0x8B1cE55736Baf62CBAD0368eB54b505bb1142356) |
+| Address | [`0x0476e1F37e9914AF1Ff102f07f5445Fa1269A9D6`](https://robinhoodchain.blockscout.com/address/0x0476e1F37e9914AF1Ff102f07f5445Fa1269A9D6) |
 | Network | Robinhood Chain (4663) |
-| Deployed | December 19, 2026, through the standard CREATE2 deployer `0x4e59b44847b379578588920cA78FbF26c0B4956C` |
+| Deployed | December 21, 2026, through the standard CREATE2 deployer `0x4e59b44847b379578588920cA78FbF26c0B4956C` |
 | Fee | 50 bps (hard cap 100 bps) |
 | Source | Verified on Blockscout |
 

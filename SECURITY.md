@@ -12,7 +12,7 @@ We aim to reply within 72 hours and will credit you when the fix ships, unless y
 
 ## Scope
 
-- `contracts/SweepRouter.sol`, deployed at `0x8B1cE55736Baf62CBAD0368eB54b505bb1142356` on Robinhood Chain
+- `contracts/SweepRouter.sol`, deployed at `0x0476e1F37e9914AF1Ff102f07f5445Fa1269A9D6` on Robinhood Chain
 - The transactions built by the app and the API (`/api/v1/*`): wrong recipients, wrong amounts, missing checks
 - The website at rhsweep.com
 
