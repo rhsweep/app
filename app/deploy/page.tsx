@@ -18,7 +18,7 @@ const PONS_FACTORIES = [
 // The standard CREATE2 deployer (same address on most EVM chains). Going through it makes the deployment an
 // ordinary call to a contract, which wallets that refuse "contract creation" transactions still accept.
 const CREATE2_DEPLOYER = "0x4e59b44847b379578588920cA78FbF26c0B4956C" as Address;
-const SALT = keccak256(toHex("rhsweep.sweeprouter.v1"));
+const SALT = keccak256(toHex("rhsweep.sweeprouter.v2"));
 
 /** Owner-only helper: deploys SweepRouter from the connected wallet. Not linked from the site. */
 export default function Deploy() {
