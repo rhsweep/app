@@ -5,7 +5,6 @@ import type { Network } from "@/lib/networkStats";
 import { LP_LOGO } from "@/lib/logos";
 import { Connect } from "./Connect";
 import { ScanBox } from "./ScanBox";
-import { TokenCA } from "./TokenCA";
 
 /** Hero scan: paste any address, or connect and scan your own. */
 export function HeroScan() {
@@ -16,7 +15,6 @@ export function HeroScan() {
       <div className="connect-row">
         {isConnected && address ? <a className="outline" href={`/scan/${address}`}>Scan my connected wallet</a> : <Connect label="Or connect your wallet" className="outline" />}
       </div>
-      <div className="hero-ca"><TokenCA /></div>
     </div>
   );
 }
