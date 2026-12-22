@@ -61,6 +61,14 @@ function unpackIds(id?: string): { hashes: Hex[]; failed: number } | null {
   return { hashes: parts.filter((p) => p !== zero).map((p) => `0x${p}` as Hex), failed: parts.filter((p) => p === zero).length };
 }
 
+type Progress = { latest: number; pending: number; receipts: Record<string, boolean | null> };
+/** Nonce and receipts through our own RPC (the public one rate-limits browsers that poll while a collect lands). */
+async function progress(addr: string, hashes: Hex[] = []): Promise<Progress> {
+  const r = await fetch(`/api/progress?address=${addr}${hashes.length ? `&hashes=${hashes.join(",")}` : ""}`, { cache: "no-store" });
+  if (!r.ok) throw new Error("progress");
+  return r.json();
+}
+
 export function Results({ address, only }: { address: string; only?: string }) {
   const tool = only ? toolBySlug(only) : undefined;
   const [all, setAll] = useState(false);
@@ -104,7 +112,7 @@ export function Results({ address, only }: { address: string; only?: string }) {
     let live = true, last = startNonce, lastMove = Date.now();
     const t0 = Date.now();
     const poll = async () => {
-      const n = await rh.getTransactionCount({ address: me as Address, blockTag: "pending" }).catch(() => last);
+      const n = await progress(me).then((p) => Math.max(p.latest, p.pending)).catch(() => rh.getTransactionCount({ address: me as Address, blockTag: "pending" })).catch(() => last);
       if (!live) return;
       if (n !== last) { last = n; lastMove = Date.now(); }
       const moved = last - startNonce;
@@ -121,8 +129,17 @@ export function Results({ address, only }: { address: string; only?: string }) {
     const t0 = Date.now(), got = new Map<Hex, boolean>();
     const n = packed.hashes.length;
     const tick = async () => {
-      await Promise.all(packed.hashes.filter((h) => !got.has(h)).map((h) => rh.getTransactionReceipt({ hash: h }).then((r: { status: string }) => got.set(h, r.status === "success")).catch(() => {})));
-      const landed = startNonce != null && me ? Math.max(0, (await rh.getTransactionCount({ address: me as Address, blockTag: "latest" }).catch(() => startNonce)) - startNonce) : 0;
+      const want = packed.hashes.filter((h) => !got.has(h));
+      let nonceNow: number | null = null;
+      const p = me ? await progress(me, want).catch(() => null) : null;
+      if (p) {
+        nonceNow = p.latest;
+        for (const [h, v] of Object.entries(p.receipts)) if (v !== null) got.set(h as Hex, v);
+      } else {
+        await Promise.all(want.map((h) => rh.getTransactionReceipt({ hash: h }).then((r: { status: string }) => got.set(h, r.status === "success")).catch(() => {})));
+        if (me) nonceNow = await rh.getTransactionCount({ address: me as Address, blockTag: "latest" }).catch(() => null);
+      }
+      const landed = startNonce != null && nonceNow != null ? Math.max(0, nonceNow - startNonce) : 0;
       if (!live) return;
       const ok = packed.hashes.filter((h) => got.get(h) === true);
       const reverted = [...got.values()].filter((v) => !v).length;
@@ -266,7 +283,7 @@ export function Results({ address, only }: { address: string; only?: string }) {
         return;
       }
       setManual(null); send.reset(); setSentAt(Date.now()); markSent(address);
-      setStartNonce(rh ? await rh.getTransactionCount({ address: me as Address, blockTag: "latest" }).catch(() => null) : null);
+      setStartNonce(await progress(me as string).then((p) => p.latest).catch(() => rh ? rh.getTransactionCount({ address: me as Address, blockTag: "latest" }) : null).catch(() => null));
       if (canBatch && !forceSingle) {
         setBusy(`Confirm in your wallet (${calls.length} action${calls.length > 1 ? "s" : ""})…`);
         setBatchSize(calls.length);
