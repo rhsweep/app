@@ -97,18 +97,20 @@ export function Results({ address, only }: { address: string; only?: string }) {
   // never report the batch as finished. Watch the wallet's nonce too: once it has moved and stopped moving, or moved
   // by the number of calls, the batch is done and a fresh scan shows what actually landed.
   const [nonceDone, setNonceDone] = useState(false);
+  const [moved, setMoved] = useState(0);
   useEffect(() => {
     setNonceDone(false);
     if (!send.data?.id || startNonce == null || !rh || !me) return;
     let live = true, last = startNonce, lastMove = Date.now();
     const t0 = Date.now();
     const poll = async () => {
-      const n = await rh.getTransactionCount({ address: me as Address, blockTag: "latest" }).catch(() => last);
+      const n = await rh.getTransactionCount({ address: me as Address, blockTag: "pending" }).catch(() => last);
       if (!live) return;
       if (n !== last) { last = n; lastMove = Date.now(); }
       const moved = last - startNonce;
-      if (moved > 0 && (moved >= batchSize || Date.now() - lastMove > 12_000)) { setNonceDone(true); return; }
-      if (Date.now() - t0 < 600_000) setTimeout(poll, 2500);
+      setMoved(Math.min(moved, batchSize));
+      if (moved > 0 && (moved >= batchSize || Date.now() - lastMove > 8_000)) { setNonceDone(true); return; }
+      if (Date.now() - t0 < 600_000) setTimeout(poll, 1500);
     };
     poll();
     return () => { live = false; };
@@ -221,11 +223,12 @@ export function Results({ address, only }: { address: string; only?: string }) {
     if (outcome === "partial") setMsg({ ok: true, text: `${track?.ok.length} of ${(packed?.hashes.length ?? 0) + (packed?.failed ?? 0)} transactions went through; the rest were cancelled or reverted. Scan again to see what's left.` });
     if (outcome === "failure") setMsg({ ok: false, text: "The transaction reverted or was cancelled. Nothing was taken; try fewer items." });
     if (nativeSlow) setMsg({ ok: false, text: "Your wallet accepted the request but has not sent it. Open your wallet to check, or try again: RH Sweep will send one transaction at a time." });
+    if (outcome === "pending" && !track && send.data?.id && batchSize > 1) setMsg({ ok: true, text: `Confirmed ${moved} of ${batchSize} transactions…` });
     if (outcome === "pending" && track) setMsg({ ok: true, text: track.slow
       ? `Still waiting on ${track.left} transaction${track.left === 1 ? "" : "s"}. Check your wallet's activity, or scan again later.`
       : `Confirmed ${packed!.hashes.length - track.left} of ${packed!.hashes.length} transactions…` });
     if (outcome === "success" || outcome === "partial") { const t = setTimeout(() => setNonce((n) => n + 1), 5000); return () => clearTimeout(t); } // refresh the list
-  }, [outcome, track?.left, track?.slow, nativeSlow]);
+  }, [outcome, track?.left, track?.slow, nativeSlow, moved]);
 
   const findings = report?.findings ?? [];
   const chosen = useMemo(() => findings.filter((f, i) => picked[i] && actionable(f).can && shows(f)), [findings, picked, all, only]);
