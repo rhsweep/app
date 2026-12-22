@@ -133,6 +133,7 @@ export async function wallet(ctx: Ctx): Promise<ModuleResult> {
     if (x.token === WETH.toLowerCase()) weth.push(x);
     else if (r?.scam || spam) junk.push({ ...x, why: r?.scam ? r.reasons.join(", ") : "spam name" });
     else if (x.usd == null) junk.push({ ...x, why: "no market price" });
+    else if (x.usd < 0.01) junk.push({ ...x, why: "worth less than a cent" }); // selling would cost more gas than it returns
     else if (x.usd < DUST_USD) dust.push(x);
     else keep.push(x);
   }
