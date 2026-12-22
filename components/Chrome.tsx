@@ -1,5 +1,6 @@
 "use client";
 import { usePathname } from "next/navigation";
+import { TokenCA } from "./TokenCA";
 import { useEffect, useState } from "react";
 import { useBlockNumber } from "wagmi";
 import { robinhood } from "@/lib/chain";
@@ -115,7 +116,7 @@ export function Footer() {
         <div><b>Tools</b><a href="/tools/creator-fees">Creator fees</a><a href="/tools/dust">Dust to ETH</a><a href="/tools/revoke">Revoke</a><a href="/send">Bulk send</a></div>
         <div><b>Developers</b><a href="/docs/scan">API</a><a href="/docs">Docs</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></div>
       </div>
-      <p className="legal"><span>© {new Date().getFullYear()} RH Sweep</span><Socials /></p>
+      <p className="legal"><span>© {new Date().getFullYear()} RH Sweep</span><TokenCA /><Socials /></p>
     </footer>
   );
 }

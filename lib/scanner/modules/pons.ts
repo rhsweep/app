@@ -53,7 +53,7 @@ async function recipientUpdates(f: Address, wallet: Address) {
 const ownOr = async (wallet: Address, factory: Address, topic0: Hex, fallback: () => Promise<any[]>) =>
   (await logsFromOwnTxs(wallet, [factory], topic0)) ?? fallback();
 
-async function discoverLaunches(wallet: Address): Promise<{ tokens: Address[]; notes: string[] }> {
+export async function discoverLaunches(wallet: Address): Promise<{ tokens: Address[]; notes: string[] }> {
   const notes: string[] = [];
   const set = new Set<string>();
   // onchain: launches this wallet deployed, and launches whose fee recipient was moved to it

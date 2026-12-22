@@ -575,3 +575,13 @@ label { color: var(--ink-2); }
 @media (max-width: 720px) { .gb-top .gb-socials { display: none; } }
 .share-found { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; }
 .ic[src*="logos/pons"] { background: #1b1b26 !important; padding: 6px; }
+.token-ca { display: inline-flex; align-items: center; gap: 9px; padding: 6px 12px 6px 6px; border-radius: 999px; border: 1px solid var(--line); background: rgba(23, 24, 38, 0.62); color: #fff; font-size: 13.5px; cursor: pointer; max-width: 100%; font-family: inherit; }
+.token-ca img { width: 22px; height: 22px; border-radius: 999px; flex: none; }
+.token-ca b { font-weight: 600; }
+.token-ca .addr { font-family: var(--mono); color: #c9c8d6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.token-ca .addr .short { display: none; }
+.token-ca .cp { display: inline-grid; place-items: center; min-width: 18px; color: #c9cfff; font-size: 12px; }
+.token-ca:hover { border-color: rgba(113, 128, 255, 0.55); }
+.hero-ca { margin-top: 14px; display: flex; justify-content: center; }
+.footer .token-ca { background: transparent; color: var(--ink); }
+@media (max-width: 720px) { .token-ca .addr .full { display: none; } .token-ca .addr .short { display: inline; } }
