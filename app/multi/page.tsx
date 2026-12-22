@@ -47,7 +47,7 @@ export default function Multi() {
       <section style={{ padding: "36px 0 24px", display: "flex", flexDirection: "column", gap: 16, maxWidth: 760 }}>
         <p className="lead" style={{ textAlign: "center", margin: "0 auto", color: "var(--ink-2)" }}>Scan many wallets</p>
         <p style={{ margin: 0, color: "var(--muted)", lineHeight: 1.6 }}>Paste up to {MAX} addresses. Each one is scanned read-only; open a wallet to collect with it connected.</p>
-        <textarea style={{ border: "1px solid var(--line)", borderRadius: 14, padding: 14, fontFamily: "var(--mono)", fontSize: 14, minHeight: 150 }} placeholder={"0x…\n0x…"} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
+        <textarea style={{ border: "1px solid var(--line)", borderRadius: 10, padding: 14, fontFamily: "var(--mono)", fontSize: 14, minHeight: 150 }} placeholder={"0x…\n0x…"} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
         <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <button className="pill green" disabled={!list.length || running} onClick={run}>{running ? "Scanning…" : `Scan ${list.length || ""} wallet${list.length === 1 ? "" : "s"}`}</button>
           <span className="note">{list.length} valid address{list.length === 1 ? "" : "es"}</span>

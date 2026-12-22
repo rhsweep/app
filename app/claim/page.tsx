@@ -13,7 +13,7 @@ export default function ClaimIndex() {
       <section className="cat" style={{ paddingTop: 10 }}>
         {GUIDES.map((g) => (
           <a key={g.slug} href={`/claim/${g.slug}`} className="trow">
-            {LP_LOGO[g.slug] ? <img src={LP_LOGO[g.slug]} alt="" style={{ width: 48, height: 48, borderRadius: 14, background: "#fff", flex: "none", objectFit: "cover" }} /> : <span className="pin" data-c="silver" style={{ fontWeight: 800 }}>{g.name[0]}</span>}
+            {LP_LOGO[g.slug] ? <img src={LP_LOGO[g.slug]} alt="" style={{ width: 48, height: 48, borderRadius: 10, background: "#fff", flex: "none", objectFit: "cover" }} /> : <span className="pin" data-c="silver" style={{ fontWeight: 800 }}>{g.name[0]}</span>}
             <span><b>{g.name}</b><small>{g.oneLine}</small></span>
           </a>
         ))}

@@ -54,7 +54,7 @@ export default function Deploy() {
     } catch (e: any) { setErr(String(e?.shortMessage || e?.message).slice(0, 200)); }
   }
 
-  const field = { width: "100%", border: "1px solid var(--line)", borderRadius: 12, padding: "12px 14px", fontFamily: "var(--mono)", fontSize: 14 } as const;
+  const field = { width: "100%", border: "1px solid var(--line)", borderRadius: 10, padding: "12px 14px", fontFamily: "var(--mono)", fontSize: 14 } as const;
   return (
     <div className="wrap" style={{ maxWidth: 720 }}>
       <nav className="nav"><Brand /><Connect /></nav>

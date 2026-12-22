@@ -50,7 +50,7 @@ export default async function ClaimGuide({ params }: { params: Promise<{ slug: s
 
         <h2 style={h2}>Claim it yourself</h2>
         <p style={p}>{g.manual}</p>
-        <div style={{ border: "1px solid var(--line)", borderRadius: 16, overflow: "hidden", marginTop: 6 }}>
+        <div style={{ border: "1px solid var(--line)", borderRadius: 10, overflow: "hidden", marginTop: 6 }}>
           {g.contracts.map((c, i) => (
             <div key={c.address} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, padding: "12px 16px", borderTop: i ? "1px solid var(--line-2)" : 0 }}>
               <span style={{ fontWeight: 600 }}>{c.label}</span>

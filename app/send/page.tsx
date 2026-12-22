@@ -59,7 +59,7 @@ export default function BulkSend() {
     } catch (e: any) { setMsg(/reject|denied/i.test(String(e?.message)) ? "You cancelled in your wallet." : String(e?.shortMessage || e?.message).slice(0, 180)); }
   }
 
-  const field = { width: "100%", border: "1px solid var(--line)", borderRadius: 14, padding: "12px 14px", fontFamily: "var(--mono)", fontSize: 14 } as const;
+  const field = { width: "100%", border: "1px solid var(--line)", borderRadius: 10, padding: "12px 14px", fontFamily: "var(--mono)", fontSize: 14 } as const;
   return (
     <div className="wrap app">
       <Nav />
@@ -77,7 +77,7 @@ export default function BulkSend() {
           </label>
           {bad.length > 0 && <div className="banner">{bad.slice(0, 5).map((b) => `Line ${b.line}: ${b.err}`).join(" · ")}{bad.length > 5 ? ` · +${bad.length - 5} more` : ""}</div>}
         </div>
-        <aside style={{ flex: "1 1 300px", minWidth: 0, alignSelf: "flex-start", background: "radial-gradient(120% 90% at 100% 0%, rgba(210,247,107,.13), transparent 55%), #0a120e", border: "1px solid var(--line)", color: "var(--ink)", borderRadius: 22, padding: 28, display: "flex", flexDirection: "column", gap: 14 }}>
+        <aside style={{ flex: "1 1 300px", minWidth: 0, alignSelf: "flex-start", background: "radial-gradient(120% 90% at 100% 0%, rgba(210,247,107,.13), transparent 55%), #0a120e", border: "1px solid var(--line)", color: "var(--ink)", borderRadius: 10, padding: 28, display: "flex", flexDirection: "column", gap: 14 }}>
           <small style={{ color: "var(--muted)" }}>Total</small>
           <span className="big" style={{ fontSize: 40 }}>{formatUnits(total, decimals)} {symbol}</span>
           <small style={{ color: "var(--muted)" }}>{good.length} recipient{good.length === 1 ? "" : "s"}{balance != null ? ` · balance ${Number(formatUnits(balance, decimals)).toLocaleString("en-US", { maximumFractionDigits: 6 })} ${symbol}` : ""}</small>

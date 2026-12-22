@@ -36,7 +36,7 @@ export default async function LaunchPage({ params }: { params: Promise<{ token: 
       {r ? (
         <div className="unclaimed">
           <div className="uc-hero">
-            {LP_LOGO[r.slug] ? <img src={LP_LOGO[r.slug]} alt="" width={44} height={44} style={{ borderRadius: 12 }} /> : null}
+            {LP_LOGO[r.slug] ? <img src={LP_LOGO[r.slug]} alt="" width={44} height={44} style={{ borderRadius: 10 }} /> : null}
             <b>{money(r.usd)}</b>
             <span>in {r.pad} creator fees waiting for the {name} creator, not yet collected</span>
             <small>#{r.rank} on Robinhood Chain right now · <a href={`https://robinhoodchain.blockscout.com/token/${token}`} target="_blank" rel="noreferrer">{short(token)}</a></small>
