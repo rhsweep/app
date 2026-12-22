@@ -8,7 +8,12 @@ const nextConfig = {
     "/claim/[slug]/opengraph-image": ["./lib/og/**", "./public/logos/**"], "/tools/[slug]/opengraph-image": ["./lib/og/**"],
   },
   async redirects() {
-    return [{ source: "/:path*", has: [{ type: "host", value: "rhsweep.vercel.app" }], destination: "https://rhsweep.com/:path*", permanent: true }];
+    return [
+      { source: "/:path*", has: [{ type: "host", value: "rhsweep.vercel.app" }], destination: "https://rhsweep.com/:path*", permanent: true },
+      // the leaderboard is off for now (code kept in app/leaderboard): old links land on Stats
+      { source: "/leaderboard", destination: "/stats", permanent: false },
+      { source: "/tools/leaderboard", destination: "/stats", permanent: false },
+    ];
   },
   async headers() {
     return [{

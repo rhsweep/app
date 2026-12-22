@@ -57,7 +57,6 @@ export const CATEGORIES: Category[] = [
     tools: [
       { slug: "guides", color: "amber", name: "Launchpad guides", short: "How creator fees work on each launchpad.", icon: "map", href: "/claim" },
       { slug: "api", color: "silver", name: "API for bots", short: "Scan and build claims from your own code.", icon: "api", href: "/docs" },
-      { slug: "leaderboard", color: "lime", name: "Leaderboard", short: "Who recovered the most with RH Sweep.", icon: "podium", href: "/leaderboard" },
     ],
   },
 ];
@@ -69,7 +68,7 @@ export const SCAN_TOOLS = TOOLS.filter((t) => t.kinds);
 export const DOCK = [
   { href: "/", label: "Sweep", icon: "home" as IconName },
   { href: "/tools", label: "Tools", icon: "tools" as IconName },
-  { href: "/leaderboard", label: "Ranks", icon: "podium" as IconName },
+  { href: "/stats", label: "Stats", icon: "podium" as IconName },
   { href: "/profile", label: "Profile", icon: "user" as IconName },
   { href: "/docs", label: "Docs", icon: "book" as IconName },
 ];

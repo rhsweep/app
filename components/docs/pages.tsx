@@ -404,7 +404,7 @@ await wallet.sendCalls({ chain: { id: chainId }, calls });` },
       <ul>
         <li>Scan results are cached for a few minutes so repeat scans are fast, then expire.</li>
         <li>Server logs are kept for a limited time by our host for debugging and security.</li>
-        <li>Leaderboard, stats and profile pages are built from public transactions to the SweepRouter, not from a database about you.</li>
+        <li>Stats and profile pages are built from public transactions to the SweepRouter, not from a database about you.</li>
         <li>We do not use advertising trackers.</li>
       </ul>
       <H2 id="share">Who else sees it</H2>

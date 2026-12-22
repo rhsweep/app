@@ -12,6 +12,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...GUIDES.map((g) => ({ url: `${BASE}/claim/${g.slug}`, lastModified: now, priority: 0.8 })),
     { url: `${BASE}/tools`, lastModified: now, priority: 0.8 },
     ...SCAN_TOOLS.map((t) => ({ url: `${BASE}/tools/${t.slug}`, lastModified: now, priority: 0.7 })),
-    ...["leaderboard", "multi", "send", "docs", "stats", "unclaimed", "docs/quickstart", "docs/launchpads", "docs/scan", "docs/calls", "docs/plan", "docs/unclaimed", "docs/limits", "docs/fees", "docs/widgets", "docs/changelog", "docs/status", "docs/terms", "docs/privacy"].map((p) => ({ url: `${BASE}/${p}`, lastModified: now, priority: 0.5 })),
+    ...["multi", "send", "docs", "stats", "unclaimed", "docs/quickstart", "docs/launchpads", "docs/scan", "docs/calls", "docs/plan", "docs/unclaimed", "docs/limits", "docs/fees", "docs/widgets", "docs/changelog", "docs/status", "docs/terms", "docs/privacy"].map((p) => ({ url: `${BASE}/${p}`, lastModified: now, priority: 0.5 })),
   ];
 }

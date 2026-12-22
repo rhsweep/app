@@ -8,7 +8,7 @@ import { Connect } from "./Connect";
 import { I } from "./Icons";
 import { Brand } from "./Logo";
 
-const LINKS: [string, string][] = [["/tools", "Tools"], ["/claim", "Launchpads"], ["/leaderboard", "Leaderboard"], ["/docs", "Docs"]];
+const LINKS: [string, string][] = [["/tools", "Tools"], ["/claim", "Launchpads"], ["/stats", "Stats"], ["/docs", "Docs"]];
 
 function ChainPill() {
   const { data } = useBlockNumber({ chainId: robinhood.id, query: { refetchInterval: 12_000 } });
@@ -62,7 +62,7 @@ export function Nav() {
 
 const MENU: [string, string, string][] = [
   ["/", "Sweep", "Scan any wallet"], ["/tools", "Tools", "Everything in one place"], ["/claim", "Launchpads", "Every claim guide"],
-  ["/leaderboard", "Leaderboard", "Top recoveries"], ["/profile", "Profile", "Your history"], ["/stats", "Stats", "Live numbers"], ["/unclaimed", "Unclaimed", "Fees waiting on every launchpad"], ["/docs", "Docs", "API for bots"],
+  ["/profile", "Profile", "Your history"], ["/stats", "Stats", "Live numbers"], ["/unclaimed", "Unclaimed", "Fees waiting on every launchpad"], ["/docs", "Docs", "API for bots"],
 ];
 
 /** Full-screen menu for phones. Closes on Esc, the close button, or a click anywhere that isn't a link. */
@@ -110,7 +110,7 @@ export function Footer() {
   return (
     <footer className="footer">
       <div className="cols">
-        <div><b>Product</b><a href="/">Sweep</a><a href="/tools">Tools</a><a href="/leaderboard">Leaderboard</a><a href="/stats">Stats</a><a href="/unclaimed">Unclaimed</a></div>
+        <div><b>Product</b><a href="/">Sweep</a><a href="/tools">Tools</a><a href="/stats">Stats</a><a href="/unclaimed">Unclaimed</a></div>
         <div><b>Launchpads</b><a href="/claim/pons">Pons</a><a href="/claim/bags">Bags</a><a href="/claim/bankr">Bankr</a><a href="/claim">All guides</a></div>
         <div><b>Tools</b><a href="/tools/creator-fees">Creator fees</a><a href="/tools/dust">Dust to ETH</a><a href="/tools/revoke">Revoke</a><a href="/send">Bulk send</a></div>
         <div><b>Developers</b><a href="/docs/scan">API</a><a href="/docs">Docs</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a></div>
