@@ -122,8 +122,35 @@ export async function lp(ctx: Ctx): Promise<ModuleResult> {
       });
     }
   }
-  // dust-sized positions are not worth a withdrawal's gas
-  return { findings: findings.filter((f) => (f.usd ?? 0) >= 1), notes };
+  // dust-sized positions are not worth a withdrawal's gas; the rest become one row per Uniswap version
+  return { findings: mergeLp(findings.filter((f) => (f.usd ?? 0) >= 1)), notes };
+}
+
+function mergeLp(fs: Finding[]): Finding[] {
+  const out: Finding[] = [];
+  for (const version of ["v3", "v4"]) {
+    const group = fs.filter((f) => f.ref?.version === version);
+    if (!group.length) continue;
+    const by = new Map<string, Amount>();
+    for (const a of group.flatMap((f) => f.amounts)) {
+      const cur = by.get(a.token);
+      if (!cur) { by.set(a.token, { ...a }); continue; }
+      cur.raw = (BigInt(cur.raw) + BigInt(a.raw)).toString(); cur.amount += a.amount;
+      cur.usd = cur.usd == null || a.usd == null ? null : Math.round((cur.usd + a.usd) * 100) / 100;
+    }
+    const amts = [...by.values()].sort((a, b) => (b.usd ?? 0) - (a.usd ?? 0));
+    const idle = group.filter((f) => f.ref?.outOfRange).length;
+    const one = group.length === 1;
+    out.push({
+      kind: "lp_position", title: one ? group[0].title : `Liquidity in ${group.length} Uniswap ${version} positions`, amounts: amts, usd: sumUsd(amts),
+      status: group.some((f) => f.status === "estimate") ? "estimate" : "ready",
+      action: `Withdraw all liquidity to your wallet${idle ? ` · ${one ? "out of range" : `${idle} out of range`}, earning nothing` : ""}`,
+      detail: group.find((f) => f.detail)?.detail,
+      ref: { version, tokenIds: group.map((f) => f.ref?.tokenId).join(",") },
+      data: { version, positions: group.map((f) => f.data) },
+    });
+  }
+  return out;
 }
 
 /** v2 LP tokens found among the wallet's tokens (they have no market price, so the wallet module files them as

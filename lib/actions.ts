@@ -36,7 +36,7 @@ export function callsForAll(picked: Finding[], user: Address): Call[] {
     tokens.forEach((t) => c.tokens.add(t.toLowerCase()));
     claims.set(k, c);
   };
-  const withdrawn = new Set(picked.filter((f) => f.kind === "lp_position").map((f) => `${(f.data as any)?.version}:${(f.data as any)?.tokenId}`));
+  const withdrawn = new Set(picked.filter((f) => f.kind === "lp_position").flatMap((f) => ((f.data as any)?.positions ?? [f.data]).map((p: any) => `${p?.version}:${p?.tokenId}`)));
   picked = picked.map((f) => f.kind !== "uniswap_fees" ? f : { ...f, data: ((f.data as any[]) ?? []).filter((p) => !withdrawn.has(`${p.currency0 === undefined ? "v3" : "v4"}:${p.tokenId}`)) });
   for (const f of picked) {
     const d: any = f.data;
@@ -72,6 +72,7 @@ export function callsFor(f: Finding, user: Address): Call[] {
     case "launchpad_fees":
       return (d?.calls ?? []) as Call[];
     case "lp_position": {
+      if (Array.isArray(d?.positions)) return d.positions.flatMap((p: any) => callsFor({ ...f, data: p }, user));
       if (d?.version === "v2") return [
         { to: d.pair, data: encodeFunctionData({ abi: erc20, functionName: "transfer", args: [d.pair, BigInt(d.raw)] }) },
         { to: d.pair, data: encodeFunctionData({ abi: pairAbi, functionName: "burn", args: [user] }) },
