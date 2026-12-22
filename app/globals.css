@@ -227,7 +227,8 @@ button:disabled { cursor: not-allowed; opacity: 0.5; }
 .panel-head { display: flex; justify-content: space-between; gap: 12px; padding-bottom: 10px; font-size: 12.5px; color: var(--soft); }
 .row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line-2); }
 .row .ic { width: 36px; height: 36px; border-radius: 50%; flex: none; background: #fff; object-fit: cover; }
-.row .t { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; }
+.row .t { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.row .v, .row > .tag { flex: none; }
 .row .t b { font-size: 15px; font-weight: 500; }
 .row .t span { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .row .v { font-family: var(--mono); font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -573,3 +574,4 @@ label { color: var(--ink-2); }
 .gb-socials a { width: 32px; height: 32px; }
 @media (max-width: 720px) { .gb-top .gb-socials { display: none; } }
 .share-found { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; }
+.ic[src*="logos/pons"] { background: #1b1b26 !important; padding: 6px; }
