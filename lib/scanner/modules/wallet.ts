@@ -2,7 +2,7 @@
 // Tokens are found from every Transfer into the wallet, then current balances are read onchain.
 import { formatEther, formatUnits, parseAbi, type Address } from "viem";
 import { erc20, ponsFactory } from "../abis";
-import { alchemy, alchemyNft, pool, reads } from "../chain";
+import { airdroppedTokens, alchemy, alchemyNft, pool, reads } from "../chain";
 import { DUST_USD, PONS, UNI, USDG, WETH, ZERO } from "../config";
 import { ethUsd, prices } from "../prices";
 import { discover } from "./pons";
@@ -125,12 +125,18 @@ export async function wallet(ctx: Ctx): Promise<ModuleResult> {
   const curveOut = await ponsCurvePrices(w, a.filter((x) => x.usd == null && !risk.get(x.token)?.scam));
   for (const x of a) { const c = curveOut.get(x.token); if (c != null) x.usd = c; }
 
+  // priced tokens this wallet never bought or claimed: someone sent them (an airdrop). Quote tokens (WETH, USDG,
+  // stock tokens) are left out: those usually arrive from an exchange or the Robinhood app, not as airdrops.
+  const quotes = new Set([WETH, USDG, ...quoteTokens.map((q) => q.address)].map((t) => t.toLowerCase()));
+  const gifted = await airdroppedTokens(w).catch(() => null);
+  const air: Amount[] = [];
   const weth: Amount[] = [], dust: Amount[] = [], keep: Amount[] = [], junk: (Amount & { why: string })[] = [];
   for (const x of a) {
     const m = meta.get(x.token);
     const r = risk.get(x.token);
     const spam = SPAM_TEXT.test(`${m?.symbol} ${m?.name}`);
     if (x.token === WETH.toLowerCase()) weth.push(x);
+    else if (gifted?.has(x.token.toLowerCase()) && !quotes.has(x.token.toLowerCase()) && !r?.scam && !spam && x.usd != null && x.usd >= 1) air.push(x);
     else if (r?.scam || spam) junk.push({ ...x, why: r?.scam ? r.reasons.join(", ") : "spam name" });
     else if (x.usd == null) junk.push({ ...x, why: "no market price" });
     else if (x.usd < 0.01) junk.push({ ...x, why: "worth less than a cent" }); // selling would cost more gas than it returns
@@ -140,6 +146,12 @@ export async function wallet(ctx: Ctx): Promise<ModuleResult> {
   if (weth.length) findings.push({
     kind: "weth", title: "Wrapped ETH", amounts: weth, usd: weth[0].usd, status: "ready",
     action: "Unwrap WETH to ETH",
+  });
+  if (air.length) findings.push({
+    kind: "airdrop", title: `Airdropped to you · ${air.length} token${air.length > 1 ? "s" : ""}`, amounts: air.sort((p, q) => (q.usd ?? 0) - (p.usd ?? 0)),
+    usd: round(air.reduce((s, x) => s + (x.usd ?? 0), 0)), status: "ready",
+    action: "Sent to this wallet by someone else, never bought. Sell to ETH on the best route, or keep",
+    detail: "Only tokens with a real market price and no honeypot or scam flags are listed here.",
   });
   if (dust.length) findings.push({
     kind: "dust", title: `${dust.length} small token balance${dust.length > 1 ? "s" : ""}`, amounts: dust,

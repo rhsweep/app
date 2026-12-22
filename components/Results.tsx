@@ -14,7 +14,7 @@ import { I } from "./Icons";
 
 const L = LOGO;
 const ICON: Record<string, string> = { lp_position: L.uni, launchpad_fees: L.eth, pons_fees: LP_LOGO.pons, pons_unswept: LP_LOGO.pons, uniswap_fees: L.uni, weth: L.eth, dust: L.usdc, holding: L.usdc, bridge: L.rhc };
-const GLYPH: Record<string, keyof typeof I> = { approval: "shield", junk: "flame", nft: "image" };
+const GLYPH: Record<string, keyof typeof I> = { approval: "shield", junk: "flame", nft: "image", airdrop: "parachute" };
 const PAD: [RegExp, string][] = [[/bags/i, "bags"], [/bankr/i, "bankr"], [/o1/i, "o1-exchange"], [/klik/i, "klik"], [/uniswap|pools\.trade/i, "uniswap-launchpad"], [/long/i, "long-xyz"], [/clanker/i, "clanker"], [/realfun/i, "realfun"], [/flap/i, "flap"], [/launchhood/i, "launchhood"], [/robin|noxa/i, "robinfun-noxa"], [/cc0/i, "cc0-company"], [/winr/i, "winr"], [/trench/i, "trench"]];
 function FindingIcon({ f }: { f: Finding }) {
   const g = GLYPH[f.kind];
@@ -50,6 +50,7 @@ function actionable(f: Finding): { can: boolean; on: boolean; tag: string; why?:
     case "bridge": return { can: false, on: false, tag: f.status === "ready" ? "Finalize on Ethereum" : "Waiting" };
     case "pons_unswept": return (f.data as any)?.curves || (f.data as any)?.sweeps ? { can: true, on: true, tag: "Sweep + claim" } : { can: false, on: false, tag: "Swept by Pons" };
     case "lp_position": return { can: true, on: false, tag: "Withdraw" };
+    case "airdrop": return SWEEP_ROUTER ? { can: true, on: false, tag: "Sell" } : { can: false, on: false, tag: "Keep" };
     case "other_chain": return { can: false, on: false, tag: `View on ${String(f.ref?.name ?? "explorer")}` };
     default: return { can: false, on: false, tag: "Holding" };
   }
@@ -269,10 +270,11 @@ export function Results({ address, only }: { address: string; only?: string }) {
       // most valuable first: a wallet that signs one transaction at a time can stop early and keep the best part
       const byValue = [...chosen].sort((a, b) => (b.usd ?? -1) - (a.usd ?? -1));
       const calls: Call[] = callsForAll(byValue, me as Address);
-      const dust = chosen.find((f) => f.kind === "dust");
-      if (dust) {
+      // dust and airdropped tokens the user chose to sell share one routed sweep
+      const sell = chosen.filter((f) => f.kind === "dust" || f.kind === "airdrop").flatMap((f) => f.amounts).slice(0, 40);
+      if (sell.length) {
         // never let a slow dust quote hold up the rest: past 45s, collect everything else and leave the dust for later
-        const plan = await fetch("/api/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ owner: me, items: dust.amounts.map((a) => ({ token: a.token, amount: a.raw })) }), signal: AbortSignal.timeout(45_000) })
+        const plan = await fetch("/api/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ owner: me, items: sell.map((a) => ({ token: a.token, amount: a.raw })) }), signal: AbortSignal.timeout(45_000) })
           .then(async (r) => (r.ok ? r.json() : null)).catch(() => null);
         if (plan?.steps?.length) calls.push(...dustCalls(plan));
         else if (calls.length) setMsg({ ok: true, text: "Dust prices could not be quoted right now, so this collect leaves the dust in your wallet. Scan again later to sweep it." });

@@ -252,6 +252,28 @@ export async function ownTxLogs(wallet: Address, entries: Address[], pick?: (t: 
   return receipts.flatMap((r) => r?.logs ?? []) as Log[];
 }
 
+/** Token contracts that only ever reached the wallet in transactions someone else sent: airdropped, never bought or
+ *  claimed. Null if the explorer index is unavailable. */
+export async function airdroppedTokens(wallet: Address): Promise<Set<string> | null> {
+  if (!indexReady()) return null;
+  try {
+    const [own, ...pages] = await Promise.all([
+      walletTxs(wallet),
+      ...[1, 2, 3].map((n) => blockscoutRaw(new URLSearchParams({ module: "account", action: "tokentx", address: wallet, sort: "desc", page: String(n), offset: "1000" })).then((b) => (Array.isArray(b?.result) ? b.result : [])).catch(() => [])),
+    ]);
+    if (!own) return null;
+    const mine = new Set(own.map((t) => t.hash.toLowerCase()));
+    const me = wallet.toLowerCase();
+    const bought = new Set<string>(), gifted = new Set<string>();
+    for (const t of pages.flat()) {
+      if (String(t.to).toLowerCase() !== me) continue;
+      const c = String(t.contractAddress).toLowerCase();
+      (mine.has(String(t.hash).toLowerCase()) ? bought : gifted).add(c);
+    }
+    return new Set([...gifted].filter((c) => !bought.has(c)));
+  } catch { return null; }
+}
+
 /** Logs of `topic0` emitted by `contracts` in the wallet's own transactions to those contracts. Null if the index is unavailable. */
 export async function logsFromOwnTxs(wallet: Address, contracts: Address[], topic0: Hex): Promise<Log[] | null> {
   const logs = await ownTxLogs(wallet, contracts);
