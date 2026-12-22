@@ -83,7 +83,17 @@ export async function approvals(ctx: Ctx): Promise<ModuleResult> {
   // reports that token as its token()) is how every launchpad sells. Then the explorer's verified names for the
   // contracts this wallet approves most, so mainstream platforms are named instead of counted as unknown.
   const unknown = live.filter((l) => !KNOWN_SPENDERS[l.spender] && isContract.get(l.spender) && l.type === "token");
-  const own = await reads<Address>(unknown.map((l) => ({ address: l.spender, abi: tokenOf, functionName: "token" })));
+  const own = await reads<Address>(unknown.map((l) => ({ address: l.spender, abi: tokenOf, functionName: "token" })), 100);
+  // a busy node can drop part of a batch: read the misses once more, one small batch at a time
+  const miss = own.map((v, i) => (v == null ? i : -1)).filter((i) => i >= 0);
+  if (miss.length) {
+    for (let k = 0; k < miss.length; k += 40) {
+      const part = miss.slice(k, k + 40);
+      const again = await reads<Address>(part.map((i) => ({ address: unknown[i].spender, abi: tokenOf, functionName: "token" })), 40).catch(() => []);
+      part.forEach((i, j) => { if (again[j]) own[i] = again[j]; });
+    }
+  }
+  notes.push(`launch check: ${own.filter(Boolean).length} of ${unknown.length} contracts answered token()`);
   const launchOf = new Set(unknown.filter((l, i) => own[i] && own[i]!.toLowerCase() === l.token.toLowerCase()).map((l) => `${l.token}:${l.spender}`));
   // A quote token (ETH-pair WETH, USDG…) approved to buy from a Pons curve: the spender is the curve its launch registered.
   const curveCheck = unknown.map((l, i) => ({ l, t: own[i] })).filter((x) => x.t && !launchOf.has(`${x.l.token}:${x.l.spender}`));
