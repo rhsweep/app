@@ -53,7 +53,8 @@ export async function withRetry<T>(fn: () => Promise<T>, tries = 5, g: Gate = ma
       // both endpoints busy: pause this gate briefly (it was 8s+, which stalled whole scans)
       if (isRateLimit(e)) { rpcStats.limited++; g.coolUntil = Date.now() + Math.min(20_000, 1_500 * 2 ** i); continue; }
       if (/timeout|took too long/i.test(String((e as any)?.message))) rpcStats.timeouts++; else rpcStats.errors++;
-      if (i >= 1 && !/timeout|fetch failed|ECONN|socket|network/i.test(String((e as any)?.message))) throw e;
+      // a revert is an answer, not a hiccup: retrying it only doubles the calls (and trips the rate limit)
+      if (/revert/i.test(String((e as any)?.message)) || (i >= 1 && !/timeout|fetch failed|ECONN|socket|network/i.test(String((e as any)?.message)))) throw e;
       await sleep(600 * 2 ** i);
     }
   }

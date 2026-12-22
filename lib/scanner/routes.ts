@@ -50,7 +50,13 @@ export async function buildRoutes(router: Address, owner: Address, items: { toke
   const [hook] = await reads<Address>([{ address: PONS.factories[0], abi: ponsFactory, functionName: "memeHook" }]);
   const taxes = await sellTaxes(items.map((x) => x.token));
 
-  return pool(items, 3, async (x, ) => {
+  const deadline = Date.now() + 40_000;
+  return pool(items, 4, async (x) => {
+    if (Date.now() > deadline) return { token: x.token.toLowerCase() as Address, amount: x.amount, quoteEth: 0n, via: "none", step: null, reason: "quote timed out" };
+    return Promise.race([one(x), new Promise<Route>((r) => setTimeout(() => r({ token: x.token.toLowerCase() as Address, amount: x.amount, quoteEth: 0n, via: "none", step: null, reason: "quote timed out" }), Math.max(1_000, deadline - Date.now())))]);
+  });
+
+  async function one(x: { token: Address; amount: bigint }): Promise<Route> {
     const i = items.indexOf(x);
     const token = x.token.toLowerCase() as Address;
     if (token === WETH.toLowerCase()) {
@@ -95,7 +101,7 @@ export async function buildRoutes(router: Address, owner: Address, items: { toke
     const expected = (best.out * BigInt(10_000 - tax)) / 10_000n;
     const minOut = (expected * BigInt(10_000 - slippageBps)) / 10_000n;
     return { token, amount: x.amount, quoteEth: expected, via: best.via + (tax ? ` (tax ${tax / 100}%)` : ""), step: best.build(minOut) };
-  });
+  }
 }
 
 type Leg =
@@ -103,25 +109,30 @@ type Leg =
   | { kind: "v3"; via: string; out: bigint; path: Hex }
   | { kind: "v2"; via: string; out: bigint };
 
-/** Every single venue from `token` straight to ETH/WETH that quotes above zero. */
+/** Every single venue from `token` straight to ETH/WETH that quotes above zero — all quoted in one multicall. */
 async function directLegs(token: Address, amount: bigint): Promise<Leg[]> {
-  const legs: Leg[] = [];
   const t = token.toLowerCase() as Address;
-  const jobs: Promise<void>[] = [];
-  for (const [fee, ts] of V4_PLAIN) {
+  const plan: { leg: (out: bigint) => Leg; call: any }[] = [];
+  if (amount < 1n << 128n) for (const [fee, ts] of V4_PLAIN) {
     const key: Key = { currency0: ZERO, currency1: t, fee, tickSpacing: ts, hooks: ZERO };
-    jobs.push(v4Quote(key, false, amount).then((out) => { if (out > 0n) legs.push({ kind: "v4", via: `v4 ${fee}`, out, key, zeroForOne: false }); }));
+    plan.push({ leg: (out) => ({ kind: "v4", via: `v4 ${fee}`, out, key, zeroForOne: false }),
+      call: { address: UNI.v4Quoter, abi: quoterV4, functionName: "quoteExactInputSingle", args: [{ poolKey: key, zeroForOne: false, exactAmount: amount, hookData: "0x" }] } });
   }
-  for (const fee of V3_FEES) {
-    const path = encodePacked(["address", "uint24", "address"], [t, fee, WETH]);
-    jobs.push(v3Quote(path, amount).then((out) => { if (out > 0n) legs.push({ kind: "v3", via: `v3 ${fee}`, out, path }); }));
-  }
-  if (t !== USDG.toLowerCase()) for (const fee of [500, 3000, 10000]) {
-    const path = encodePacked(["address", "uint24", "address", "uint24", "address"], [t, fee, USDG, 100, WETH]);
-    jobs.push(v3Quote(path, amount).then((out) => { if (out > 0n) legs.push({ kind: "v3", via: `v3 ${fee}→USDG`, out, path }); }));
-  }
-  jobs.push(v2Quote(t, amount).then((out) => { if (out > 0n) legs.push({ kind: "v2", via: "v2", out }); }));
-  await Promise.all(jobs);
+  const paths: [string, Hex][] = V3_FEES.map((fee) => [`v3 ${fee}`, encodePacked(["address", "uint24", "address"], [t, fee, WETH])]);
+  if (t !== USDG.toLowerCase()) for (const fee of [500, 3000, 10000]) paths.push([`v3 ${fee}→USDG`, encodePacked(["address", "uint24", "address", "uint24", "address"], [t, fee, USDG, 100, WETH])]);
+  for (const [via, path] of paths) plan.push({ leg: (out) => ({ kind: "v3", via, out, path }), call: { address: UNI.v3Quoter, abi: quoterV3, functionName: "quoteExactInput", args: [path, amount] } });
+  plan.push({ leg: (out) => ({ kind: "v2", via: "v2", out }), call: { address: UNI.v2Router, abi: v2Router, functionName: "getAmountsOut", args: [amount, [t, WETH]] } });
+  let res: any[];
+  try {
+    res = await withRetry(() => client.multicall({ contracts: plan.map((p) => p.call), allowFailure: true }) as Promise<any[]>);
+  } catch { return []; }
+  const legs: Leg[] = [];
+  res.forEach((r, i) => {
+    if (r?.status !== "success") return;
+    const v = r.result;
+    const out: bigint = plan[i].call.functionName === "getAmountsOut" ? v[1] : v[0];
+    if (typeof out === "bigint" && out > 0n) legs.push(plan[i].leg(out));
+  });
   return legs;
 }
 

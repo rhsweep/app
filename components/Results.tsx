@@ -268,10 +268,12 @@ export function Results({ address, only }: { address: string; only?: string }) {
       const calls: Call[] = callsForAll(byValue, me as Address);
       const dust = chosen.find((f) => f.kind === "dust");
       if (dust) {
-        const r = await fetch("/api/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ owner: me, items: dust.amounts.map((a) => ({ token: a.token, amount: a.raw })) }) });
-        const plan = await r.json();
-        if (!r.ok) throw new Error(plan.error || "Could not route the dust");
-        calls.push(...dustCalls(plan));
+        // never let a slow dust quote hold up the rest: past 45s, collect everything else and leave the dust for later
+        const plan = await fetch("/api/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ owner: me, items: dust.amounts.map((a) => ({ token: a.token, amount: a.raw })) }), signal: AbortSignal.timeout(45_000) })
+          .then(async (r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (plan?.steps?.length) calls.push(...dustCalls(plan));
+        else if (calls.length) setMsg({ ok: true, text: "Dust prices could not be quoted right now, so this collect leaves the dust in your wallet. Scan again later to sweep it." });
+        else throw new Error("Could not price the dust right now. Try again in a minute.");
       }
       const fee = claimFee(report, chosen);
       if (fee.call) calls.push(fee.call);
