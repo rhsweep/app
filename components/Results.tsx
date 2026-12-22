@@ -13,12 +13,13 @@ import { toolBySlug } from "@/lib/nav";
 import { I } from "./Icons";
 
 const L = LOGO;
-const ICON: Record<string, string> = { launchpad_fees: L.eth, pons_fees: LP_LOGO.pons, pons_unswept: LP_LOGO.pons, uniswap_fees: L.uni, weth: L.eth, dust: L.usdc, holding: L.usdc, bridge: L.rhc };
+const ICON: Record<string, string> = { lp_position: L.uni, launchpad_fees: L.eth, pons_fees: LP_LOGO.pons, pons_unswept: LP_LOGO.pons, uniswap_fees: L.uni, weth: L.eth, dust: L.usdc, holding: L.usdc, bridge: L.rhc };
 const GLYPH: Record<string, keyof typeof I> = { approval: "shield", junk: "flame", nft: "image" };
 const PAD: [RegExp, string][] = [[/bags/i, "bags"], [/bankr/i, "bankr"], [/o1/i, "o1-exchange"], [/klik/i, "klik"], [/uniswap|pools\.trade/i, "uniswap-launchpad"], [/long/i, "long-xyz"], [/clanker/i, "clanker"], [/realfun/i, "realfun"], [/flap/i, "flap"], [/launchhood/i, "launchhood"], [/robin|noxa/i, "robinfun-noxa"], [/cc0/i, "cc0-company"], [/winr/i, "winr"], [/trench/i, "trench"]];
 function FindingIcon({ f }: { f: Finding }) {
   const g = GLYPH[f.kind];
   if (g) { const G = I[g]; return <span className="ic gl-s" style={{ width: 36, height: 36, borderRadius: 11 }}><G size={18} /></span>; }
+  if (f.kind === "other_chain" && f.ref?.logo) return <img className="ic" src={`/logos/${f.ref.logo}.png`} alt="" />;
   const p = f.kind === "launchpad_fees" ? PAD.find(([r]) => r.test(String(f.ref?.platform ?? f.title)))?.[1] : undefined;
   return <img className="ic" src={(p && LP_LOGO[p]) || ICON[f.kind] || L.eth} alt="" />;
 }
@@ -48,6 +49,8 @@ function actionable(f: Finding): { can: boolean; on: boolean; tag: string; why?:
     case "nft": return { can: true, on: false, tag: "Burn" };
     case "bridge": return { can: false, on: false, tag: f.status === "ready" ? "Finalize on Ethereum" : "Waiting" };
     case "pons_unswept": return (f.data as any)?.curves || (f.data as any)?.sweeps ? { can: true, on: true, tag: "Sweep + claim" } : { can: false, on: false, tag: "Swept by Pons" };
+    case "lp_position": return { can: true, on: false, tag: "Withdraw" };
+    case "other_chain": return { can: false, on: false, tag: `View on ${String(f.ref?.name ?? "explorer")}` };
     default: return { can: false, on: false, tag: "Holding" };
   }
 }
@@ -252,8 +255,8 @@ export function Results({ address, only }: { address: string; only?: string }) {
   const visible = findings.filter(shows);
   const filtered = !!tool?.kinds && !all;
   const visUsd = visible.filter((f) => f.status !== "info" && f.kind !== "approval" && f.kind !== "holding").reduce((s, f) => s + (f.status === "estimate" || f.kind === "bridge" ? 0 : f.usd ?? 0), 0);
-  const valueUsd = chosen.filter((f) => ["pons_fees", "launchpad_fees", "pons_unswept", "uniswap_fees", "weth", "dust"].includes(f.kind)).reduce((s, f) => s + (f.usd ?? 0), 0);
-  const feeUsd = SWEEP_ROUTER ? (chosen.filter((f) => ["pons_fees", "launchpad_fees", "pons_unswept", "uniswap_fees", "dust"].includes(f.kind)).reduce((s, f) => s + (f.usd ?? 0), 0) * FEE_BPS) / 10_000 : 0;
+  const valueUsd = chosen.filter((f) => ["pons_fees", "launchpad_fees", "pons_unswept", "uniswap_fees", "weth", "dust", "lp_position", "airdrop"].includes(f.kind)).reduce((s, f) => s + (f.usd ?? 0), 0);
+  const feeUsd = SWEEP_ROUTER ? (chosen.filter((f) => ["pons_fees", "launchpad_fees", "pons_unswept", "uniswap_fees", "dust", "lp_position", "airdrop"].includes(f.kind)).reduce((s, f) => s + (f.usd ?? 0), 0) * FEE_BPS) / 10_000 : 0;
   const owner = isConnected && me?.toLowerCase() === address.toLowerCase();
   const still = report?.pending ?? [];
 
@@ -336,6 +339,7 @@ export function Results({ address, only }: { address: string; only?: string }) {
             {sharing ? "Preparing card…" : "Share what you found"}
           </button>
         )}
+        {report && !filtered && (report.totals.otherChainsUsd ?? 0) >= 1 && <span className="note">Plus {usd(report.totals.otherChainsUsd)} on Ethereum, Base or Arbitrum</span>}
         {report?.mode === "lite" && <div className="banner" style={{ textAlign: "left" }}>Quick scan: known tokens, launches, LP positions and withdrawals were checked. A full scan of every token, NFT and approval is coming.</div>}
       </section>
 
@@ -364,7 +368,8 @@ export function Results({ address, only }: { address: string; only?: string }) {
                       finalized[(f.data as any).index]
                         ? <a className="tag" href={`https://etherscan.io/tx/${finalized[(f.data as any).index]}`} target="_blank" rel="noreferrer">Sent ↗</a>
                         : <button className="tag amber" style={{ border: 0 }} disabled={l1Write.isPending} onClick={() => finalize(f)}>Finalize on Ethereum</button>
-                    ) : <span className={`tag ${tagClass}`} title={a.why}>{a.tag}</span>}
+                    ) : f.kind === "other_chain" && f.ref?.explorer ? <a className="tag grey" href={String(f.ref.explorer)} target="_blank" rel="noreferrer">{a.tag} ↗</a>
+                    : <span className={`tag ${tagClass}`} title={a.why}>{a.tag}</span>}
                   </div>
                   {f.amounts.length > 0 && (
                     <div className="amounts">
@@ -389,6 +394,8 @@ export function Results({ address, only }: { address: string; only?: string }) {
                   : "Connect this wallet to collect. Paid out in ETH, fee shown before you sign."}
               </small>
               {report && report.totals.estimateUsd > 0 && <small>Plus about {usd(report.totals.estimateUsd)} not swept yet on Pons.</small>}
+              {report && (report.totals.otherChainsUsd ?? 0) >= 1 && <small>Plus {usd(report.totals.otherChainsUsd)} on other chains, shown below.</small>}
+              {report && !owner && (report.totals.lpUsd ?? 0) >= 1 && <small>Plus {usd(report.totals.lpUsd)} of liquidity in Uniswap pools, withdrawable.</small>}
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {msg && <div className={`banner ${msg.ok ? "ok" : ""}`}>{msg.text}</div>}

@@ -11,7 +11,10 @@ export type Kind =
   | "junk"             // no price or flagged as scam/spam — burn (ETH reward: soon)
   | "nft"              // NFTs held — burn (ETH reward: soon)
   | "approval"         // live token / NFT approvals
-  | "bridge";          // withdrawals to Ethereum not finalized yet
+  | "bridge"           // withdrawals to Ethereum not finalized yet
+  | "other_chain"      // balances the same address holds on Ethereum, Base, Arbitrum (shown, moved from that chain)
+  | "lp_position"      // liquidity left in a Uniswap pool — can be withdrawn to the wallet
+  | "airdrop";         // an airdrop allocation not claimed yet
 
 export type Amount = { token: Address; symbol: string; decimals: number; raw: string; amount: number; usd: number | null };
 
@@ -39,7 +42,7 @@ export type Report = {
   ethUsd: number | null;
   ethBalance: number;
   mode: "full" | "lite";
-  totals: { claimableUsd: number; sweepableUsd: number; estimateUsd: number; unpricedItems: number };
+  totals: { claimableUsd: number; sweepableUsd: number; estimateUsd: number; unpricedItems: number; otherChainsUsd?: number; lpUsd?: number };
   findings: Finding[];
   coverage: Coverage;
   /** modules still running, while a scan is streamed (absent or empty when finished) */

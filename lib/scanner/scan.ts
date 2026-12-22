@@ -8,11 +8,13 @@ import { launchpads } from "./modules/launchpads";
 import { pons } from "./modules/pons";
 import { uniswap } from "./modules/uniswap";
 import { wallet } from "./modules/wallet";
+import { otherChains } from "./modules/otherChains";
+import { lp, v2Positions } from "./modules/lp";
 import { ethUsd } from "./prices";
 import { round } from "./tokens";
 import type { Coverage, Ctx, Finding, Report } from "./types";
 
-const MODULES = { pons, launchpads, uniswap, wallet, approvals, bridge } as const;
+const MODULES = { pons, launchpads, uniswap, wallet, approvals, bridge, otherChains, lp } as const;
 
 export async function scan(input: string, onPartial?: (r: Report) => void): Promise<Report> {
   const address = getAddress(input) as Address;
@@ -38,7 +40,8 @@ export async function scan(input: string, onPartial?: (r: Report) => void): Prom
     if (onPartial && pending.size) onPartial(build([...done], [...pending]));
   }));
   coverage.logs = { ok: true, ms: 0, notes: [`indexed ${logStats.index}, rpc ${logStats.rpc}, index errors ${logStats.indexErrors}`, `rpc calls ${rpcStats.calls}, 429s ${rpcStats.limited}, timeouts ${rpcStats.timeouts}, errors ${rpcStats.errors}, slowest ${rpcStats.slowest}ms`] };
-  return build(done, []);
+  const final = await v2Positions(address, done).catch(() => done);
+  return build(final, []);
 
   function build(findings: Finding[], still: string[]): Report {
   const sum = (f: Finding[]) => round(f.reduce((s, x) => s + (x.usd ?? 0), 0));
@@ -53,7 +56,9 @@ export async function scan(input: string, onPartial?: (r: Report) => void): Prom
     ethUsd: px, ethBalance: Number(formatEther(eth)),
     totals: {
       claimableUsd: sum(claimable), sweepableUsd: sum(sweepable), estimateUsd: sum(estimate),
-      unpricedItems: findings.flatMap((f) => f.amounts).filter((a) => a.usd == null).length,
+      unpricedItems: findings.filter((f) => f.kind !== "other_chain").flatMap((f) => f.amounts).filter((a) => a.usd == null).length,
+      otherChainsUsd: sum(findings.filter((f) => f.kind === "other_chain")),
+      lpUsd: sum(findings.filter((f) => f.kind === "lp_position")),
     },
     findings: findings.sort((a, b) => order(a) - order(b) || (b.usd ?? 0) - (a.usd ?? 0)),
     coverage: { ...coverage },
@@ -62,5 +67,5 @@ export async function scan(input: string, onPartial?: (r: Report) => void): Prom
   }
 }
 
-const ORDER = ["pons_fees", "launchpad_fees", "uniswap_fees", "bridge", "pons_unswept", "weth", "dust", "approval", "junk", "nft", "holding"];
+const ORDER = ["airdrop", "pons_fees", "launchpad_fees", "uniswap_fees", "lp_position", "bridge", "pons_unswept", "weth", "dust", "other_chain", "approval", "junk", "nft", "holding"];
 const order = (f: Finding) => ORDER.indexOf(f.kind);

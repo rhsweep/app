@@ -1,5 +1,5 @@
 // Turns scan findings into wallet calls. Every call is sent from the user's own wallet.
-import { encodeAbiParameters, encodeFunctionData, maxUint128, parseAbi, parseEther, toFunctionSelector, toHex, type Address, type Hex } from "viem";
+import { decodeAbiParameters, encodeAbiParameters, encodeFunctionData, hexToBytes, maxUint128, parseAbi, parseEther, toFunctionSelector, toHex, type Address, type Hex } from "viem";
 import { ADDR, FEE_BPS, SWEEP_ROUTER } from "./chain";
 import type { Finding, Report } from "./scanner/types";
 
@@ -7,7 +7,8 @@ export type Call = { to: Address; data: Hex; value?: bigint };
 
 const escrowAbi = parseAbi(["function claim()", "function claimToken(address token)"]);
 const curveAbi = parseAbi(["function sweepFees(uint256 minOut)"]);
-const npmAbi = parseAbi(["struct CollectParams { uint256 tokenId; address recipient; uint128 amount0Max; uint128 amount1Max; }", "function collect(CollectParams params) returns (uint256, uint256)"]);
+const npmAbi = parseAbi(["struct CollectParams { uint256 tokenId; address recipient; uint128 amount0Max; uint128 amount1Max; }", "function collect(CollectParams params) returns (uint256, uint256)", "struct DecreaseLiquidityParams { uint256 tokenId; uint128 liquidity; uint256 amount0Min; uint256 amount1Min; uint256 deadline; }", "function decreaseLiquidity(DecreaseLiquidityParams params) payable returns (uint256, uint256)"]);
+const pairAbi = parseAbi(["function burn(address to) returns (uint256, uint256)"]);
 const pmAbi = parseAbi(["function modifyLiquidities(bytes unlockData, uint256 deadline) payable"]);
 const wethAbi = parseAbi(["function withdraw(uint256)"]);
 const erc20 = parseAbi(["function approve(address,uint256) returns (bool)", "function transfer(address,uint256) returns (bool)"]);
@@ -35,6 +36,8 @@ export function callsForAll(picked: Finding[], user: Address): Call[] {
     tokens.forEach((t) => c.tokens.add(t.toLowerCase()));
     claims.set(k, c);
   };
+  const withdrawn = new Set(picked.filter((f) => f.kind === "lp_position").map((f) => `${(f.data as any)?.version}:${(f.data as any)?.tokenId}`));
+  picked = picked.map((f) => f.kind !== "uniswap_fees" ? f : { ...f, data: ((f.data as any[]) ?? []).filter((p) => !withdrawn.has(`${p.currency0 === undefined ? "v3" : "v4"}:${p.tokenId}`)) });
   for (const f of picked) {
     const d: any = f.data;
     if (f.kind === "pons_fees") { if (d?.escrow) addClaim(d.escrow, !!d.eth, d.tokens ?? []); }
@@ -68,6 +71,18 @@ export function callsFor(f: Finding, user: Address): Call[] {
         : { to: ADDR.v4Pm, data: encodeFunctionData({ abi: pmAbi, functionName: "modifyLiquidities", args: [v4Collect(BigInt(p.tokenId), p.currency0, p.currency1, user), deadline()] }) });
     case "launchpad_fees":
       return (d?.calls ?? []) as Call[];
+    case "lp_position": {
+      if (d?.version === "v2") return [
+        { to: d.pair, data: encodeFunctionData({ abi: erc20, functionName: "transfer", args: [d.pair, BigInt(d.raw)] }) },
+        { to: d.pair, data: encodeFunctionData({ abi: pairAbi, functionName: "burn", args: [user] }) },
+      ];
+      if (d?.version === "v3") return [
+        { to: ADDR.v3Npm, data: encodeFunctionData({ abi: npmAbi, functionName: "decreaseLiquidity", args: [{ tokenId: BigInt(d.tokenId), liquidity: BigInt(d.liquidity), amount0Min: BigInt(d.min0), amount1Min: BigInt(d.min1), deadline: deadline() }] }) },
+        { to: ADDR.v3Npm, data: encodeFunctionData({ abi: npmAbi, functionName: "collect", args: [{ tokenId: BigInt(d.tokenId), recipient: user, amount0Max: maxUint128, amount1Max: maxUint128 }] }) },
+      ];
+      if (d?.version === "v4") return [{ to: ADDR.v4Pm, data: encodeFunctionData({ abi: pmAbi, functionName: "modifyLiquidities", args: [v4Withdraw(BigInt(d.tokenId), BigInt(d.liquidity), BigInt(d.min0), BigInt(d.min1), d.currency0, d.currency1, user), deadline()] }) }];
+      return [];
+    }
     case "weth":
       return f.amounts.map((a) => ({ to: ADDR.weth, data: encodeFunctionData({ abi: wethAbi, functionName: "withdraw", args: [BigInt(a.raw)] }) }));
     case "approval":
@@ -84,6 +99,13 @@ export function callsFor(f: Finding, user: Address): Call[] {
     default:
       return [];
   }
+}
+
+/** v4: DECREASE_LIQUIDITY by the whole position (principal and fees) then TAKE_PAIR to the owner. */
+function v4Withdraw(tokenId: bigint, liquidity: bigint, min0: bigint, min1: bigint, c0: Address, c1: Address, to: Address): Hex {
+  const dec = encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }, { type: "uint128" }, { type: "uint128" }, { type: "bytes" }], [tokenId, liquidity, min0, min1, "0x"]);
+  const take = encodeAbiParameters([{ type: "address" }, { type: "address" }, { type: "address" }], [c0, c1, to]);
+  return encodeAbiParameters([{ type: "bytes" }, { type: "bytes[]" }], [toHex(new Uint8Array([0x01, 0x11])), [dec, take]]);
 }
 
 /** v4: DECREASE_LIQUIDITY by 0 (collects fees) then TAKE_PAIR to the owner. */
@@ -105,7 +127,7 @@ export function dustCalls(plan: { steps: any[]; minTotalOut: string }): Call[] {
 
 /** 0.5% of what a claim returns, paid in ETH in the same batch. Zero until the router is deployed. */
 export function claimFee(report: Report, picked: Finding[]): { call: Call | null; eth: number } {
-  const usd = picked.filter((f) => ["pons_fees", "launchpad_fees", "uniswap_fees", "pons_unswept"].includes(f.kind)).reduce((s, f) => s + (f.usd ?? 0), 0);
+  const usd = picked.filter((f) => ["pons_fees", "launchpad_fees", "uniswap_fees", "pons_unswept", "lp_position"].includes(f.kind)).reduce((s, f) => s + (f.usd ?? 0), 0);
   if (!SWEEP_ROUTER || !report.ethUsd || usd <= 0) return { call: null, eth: 0 };
   const eth = (usd * FEE_BPS) / 10_000 / report.ethUsd;
   if (eth < 1e-7) return { call: null, eth: 0 };
@@ -131,9 +153,25 @@ const SEL = {
   permit2Approve: toFunctionSelector("approve(address,address,uint160,uint48)"), wethWithdraw: toFunctionSelector("withdraw(uint256)"),
   npmCollect: toFunctionSelector("collect((uint256,address,uint128,uint128))"), pmModify: toFunctionSelector("modifyLiquidities(bytes,uint256)"),
   payFee: toFunctionSelector("payFee(bytes32)"),
+  npmDecrease: toFunctionSelector("decreaseLiquidity((uint256,uint128,uint256,uint256,uint256))"), pairBurn: toFunctionSelector("burn(address)"),
 } as const;
 const word = (data: Hex, i: number) => BigInt(`0x${data.slice(10 + 64 * i, 74 + 64 * i) || "0"}`);
 const addrAt = (data: Hex, i: number) => `0x${data.slice(10 + 64 * i + 24, 74 + 64 * i)}`.toLowerCase();
+
+/** v4 unlock data: only DECREASE_LIQUIDITY (0x01) and TAKE_PAIR (0x11) actions, every TAKE_PAIR paying the wallet. */
+function v4PaysOnlyTo(data: Hex, me: string): boolean {
+  try {
+    const [unlock] = decodeAbiParameters([{ type: "bytes" }, { type: "uint256" }], `0x${data.slice(10)}` as Hex);
+    const [actions, params] = decodeAbiParameters([{ type: "bytes" }, { type: "bytes[]" }], unlock as Hex);
+    const acts = Array.from(hexToBytes(actions as Hex));
+    return acts.length === params.length && acts.every((a, i) => {
+      if (a === 0x01) return true;
+      if (a !== 0x11) return false;
+      const [, , to] = decodeAbiParameters([{ type: "address" }, { type: "address" }, { type: "address" }], params[i] as Hex);
+      return String(to).toLowerCase() === me;
+    });
+  } catch { return false; }
+}
 
 /** Throws if any call could move the wallet's assets anywhere but back to it, the burn address or the RH Sweep router. */
 export function guardCalls(calls: Call[], user: Address): void {
@@ -146,13 +184,20 @@ export function guardCalls(calls: Call[], user: Address): void {
     if (to === ADDR.permit2.toLowerCase() && !(sel === SEL.permit2Approve && word(c.data, 2) === 0n)) fail("an unexpected Permit2 call");
     if (routers.has(to)) fail("a direct swap-router call");
     if (to === ADDR.weth.toLowerCase() && sel !== SEL.wethWithdraw) fail("an unexpected WETH call");
-    if (to === ADDR.v3Npm.toLowerCase() && !(sel === SEL.npmCollect && addrAt(c.data, 1) === me)) fail("an unexpected position-manager call");
-    if (to === ADDR.v4Pm.toLowerCase() && sel !== SEL.pmModify) fail("an unexpected v4 position call");
+    if (to === ADDR.v3Npm.toLowerCase() && !((sel === SEL.npmCollect && addrAt(c.data, 1) === me) || sel === SEL.npmDecrease)) fail("an unexpected position-manager call");
+    if (to === ADDR.v4Pm.toLowerCase() && !(sel === SEL.pmModify && v4PaysOnlyTo(c.data, me))) fail("an unexpected v4 position call");
+    if (sel === SEL.pairBurn && addrAt(c.data, 0) !== me) fail("an LP withdrawal to someone else");
     switch (sel) {
       case SEL.approve: if (!(addrAt(c.data, 0) === router || word(c.data, 1) === 0n)) fail("an approval to someone other than the RH Sweep router"); break;
       case SEL.increaseAllowance: case SEL.permit: case SEL.safeBatchTransferFrom: fail("an approval or batch transfer"); break;
       case SEL.setApprovalForAll: if (word(c.data, 1) !== 0n) fail("an NFT approval"); break;
-      case SEL.transfer: if (addrAt(c.data, 0) !== dead) fail("a transfer to someone else"); break;
+      case SEL.transfer: {
+        // the only allowed transfers: burning (to the dead address), or LP tokens sent to their own pair right
+        // before that pair's burn(wallet), which is how a v2 withdrawal works without an approval
+        const self = addrAt(c.data, 0) === to && calls.some((x) => x.to.toLowerCase() === to && x.data.slice(0, 10).toLowerCase() === SEL.pairBurn && addrAt(x.data, 0) === me);
+        if (addrAt(c.data, 0) !== dead && !self) fail("a transfer to someone else");
+        break;
+      }
       case SEL.transferFrom: case SEL.safeTransferFrom721: case SEL.safeTransferFrom721d: case SEL.safeTransferFrom1155:
         if (to === router) break; // not used, but harmless: the router has no transferFrom
         if (addrAt(c.data, 0) !== me || addrAt(c.data, 1) !== dead) fail("a transfer to someone else"); break;
