@@ -128,7 +128,7 @@ export function Results({ address, only }: { address: string; only?: string }) {
       const left = n - done;
       // landed by nonce but no receipt for the hash we were given: count it as done (a fresh scan shows the result)
       setTrack({ ok: ok.length ? ok : done ? packed.hashes.slice(0, done) : [], bad: packed.failed + reverted, left, slow: Date.now() - t0 > 120_000 });
-      if (left && Date.now() - t0 < 600_000) setTimeout(tick, 2500);
+      if (left && Date.now() - t0 < 600_000) setTimeout(tick, 1500);
     };
     tick();
     return () => { live = false; };
@@ -171,7 +171,7 @@ export function Results({ address, only }: { address: string; only?: string }) {
       setPicked(init);
     };
     // results arrive part by part: each line is the report so far, the last one is complete
-    fetch(`/api/scan?address=${address}&stream=1${nonce ? "&fresh=1" : ""}`).then(async (r) => {
+    fetch(`/api/scan?address=${address}&stream=1${nonce || justSent(address) ? "&fresh=1" : ""}`).then(async (r) => {
       if (!r.ok || !r.body) { const d = await r.json().catch(() => ({})); throw new Error(d.error || "Scan failed"); }
       const reader = r.body.getReader(), dec = new TextDecoder();
       let buf = "";
@@ -262,7 +262,7 @@ export function Results({ address, only }: { address: string; only?: string }) {
         setMsg({ ok: true, text: `Your wallet signs one transaction at a time, so this needs ${calls.length} signatures. The most valuable items go first; you can stop whenever you like.` });
         return;
       }
-      setManual(null); send.reset(); setSentAt(Date.now());
+      setManual(null); send.reset(); setSentAt(Date.now()); markSent(address);
       setStartNonce(rh ? await rh.getTransactionCount({ address: me as Address, blockTag: "latest" }).catch(() => null) : null);
       if (canBatch && !forceSingle) {
         setBusy(`Confirm in your wallet (${calls.length} action${calls.length > 1 ? "s" : ""})…`);
@@ -388,3 +388,8 @@ export function Results({ address, only }: { address: string; only?: string }) {
     </>
   );
 }
+
+// After a collect, a reload must not show the scan cached from before it: remember the send for ten minutes.
+const SENT_KEY = (a: string) => `rhsweep:sent:${a.toLowerCase()}`;
+function markSent(a: string) { try { localStorage.setItem(SENT_KEY(a), String(Date.now() + 10 * 60_000)); } catch { /* storage off */ } }
+function justSent(a: string) { try { return Number(localStorage.getItem(SENT_KEY(a)) || 0) > Date.now(); } catch { return false; } }
