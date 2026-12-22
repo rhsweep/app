@@ -174,7 +174,7 @@ async function backgroundAllowed(): Promise<boolean> {
   return true;
 }
 
-async function blockscoutRaw(q: URLSearchParams): Promise<any> {
+export async function blockscoutRaw(q: URLSearchParams): Promise<any> {
   const key = [...q].filter(([k]) => k !== "apikey").map(([k, v]) => `${k}=${v}`).join("&");
   const rc = await sharedCache();
   if (rc) { const hit = await rc.get(key).catch(() => null); if (hit) return hit; }

@@ -2,7 +2,7 @@
 // Tokens are found from every Transfer into the wallet, then current balances are read onchain.
 import { formatEther, formatUnits, parseAbi, type Address } from "viem";
 import { erc20, ponsFactory } from "../abis";
-import { airdroppedTokens, alchemy, alchemyNft, pool, reads } from "../chain";
+import { airdroppedTokens, alchemy, alchemyNft, blockscoutRaw, pool, reads } from "../chain";
 import { DUST_USD, PONS, UNI, USDG, WETH, ZERO } from "../config";
 import { ethUsd, prices } from "../prices";
 import { discover } from "./pons";
@@ -91,18 +91,36 @@ const curveViews = parseAbi([
   "function creatorTaxBps() view returns (uint256)", "function readyToGraduate() view returns (bool)",
 ]);
 
+/** ERC-20 contracts with a balance, from the explorer index (one call returns the whole list). Null if unavailable. */
+async function explorerTokens(w: Address): Promise<Address[] | null> {
+  try {
+    const b = await blockscoutRaw(new URLSearchParams({ module: "account", action: "tokenlist", address: w }));
+    if (!Array.isArray(b?.result)) return null;
+    const out = new Set<string>();
+    for (const t of b.result) if (/ERC-?20/i.test(String(t.type ?? "ERC-20")) && BigInt(t.balance || "0") > 0n) out.add(String(t.contractAddress).toLowerCase());
+    return [...out] as Address[];
+  } catch { return null; }
+}
+
 /** Token contracts the wallet may hold. Full mode asks Alchemy; lite mode checks a known list. */
 async function candidates(ctx: Ctx): Promise<{ tokens: Address[]; complete: boolean }> {
   if (ctx.mode === "full") {
     const out: Address[] = [];
     let pageKey: string | undefined;
-    for (let i = 0; i < 20; i++) {
-      const r: any = await alchemy("alchemy_getTokenBalances", [ctx.wallet, "erc20", ...(pageKey ? [{ pageKey }] : [])]);
-      for (const t of r.tokenBalances || []) if (BigInt(t.tokenBalance || "0x0") > 0n) out.push(t.contractAddress.toLowerCase());
-      pageKey = r.pageKey;
-      if (!pageKey) return { tokens: out, complete: true };
+    try {
+      for (let i = 0; i < 20; i++) {
+        const r: any = await alchemy("alchemy_getTokenBalances", [ctx.wallet, "erc20", ...(pageKey ? [{ pageKey }] : [])]);
+        for (const t of r.tokenBalances || []) if (BigInt(t.tokenBalance || "0x0") > 0n) out.push(t.contractAddress.toLowerCase());
+        pageKey = r.pageKey;
+        if (!pageKey) return { tokens: out, complete: true };
+      }
+      return { tokens: out, complete: false };
+    } catch {
+      // Alchemy's token index is sometimes unavailable: the explorer's token list has the same answer
+      const list = await explorerTokens(ctx.wallet);
+      if (list) return { tokens: [...new Set([...out, ...list])] as Address[], complete: true };
+      if (out.length) return { tokens: out, complete: false };
     }
-    return { tokens: out, complete: false };
   }
   const { tokens: launches } = await discover(ctx.wallet);
   return { tokens: [...new Set([WETH, USDG, ...quoteTokens.map((q) => q.address), ...launches].map((t) => t.toLowerCase()))] as Address[], complete: false };
