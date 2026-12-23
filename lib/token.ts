@@ -5,7 +5,7 @@ import { erc20 } from "./scanner/abis";
 import { reads } from "./scanner/chain";
 import { discoverLaunches } from "./scanner/modules/pons";
 
-export const DEPLOYER = "0xa4B745aBcc4fd11DdD768F45480e8A7B0071f6aF" as Address;
+export const DEPLOYER = "0xcb0D4f1a909D102747cdc8630De2f832c87147D7" as Address;
 export const TICKER = "RHSWEEP";
 export type OfficialToken = { address: Address; symbol: string; name: string };
 
